@@ -10,7 +10,7 @@ A Smart India Hackathon (SIH26008) project by Code Syndicate 6. The goal is to d
 
 ## Project status
 
-The project is in the prototype planning stage. The first milestone is to capture and replay a synchronized camera and sensor recording from the bench conveyor. The team will then test the camera, sensor, and combined alerts on separate runs.
+The first milestone is a software-only sensor model that predicts an operating condition from fresh terminal input. The [project to-do list](TODO.md) tracks the full backlog and current assignments. The [roadmap](ROADMAP.md) summarizes the milestone goals.
 
 ## License
 
