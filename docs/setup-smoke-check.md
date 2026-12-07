@@ -1,6 +1,6 @@
 # Issue #43 fresh-clone smoke check
 
-The check ran against `b4e73b6` plus the issue #43 setup changes, in a clean clone with a new virtual environment and no data files initially present.
+The check ran against the issue #43 setup changes with `main` at `b4e73b6`. It passed again after merging `main` at `d3f0a2e`, in a fresh GitHub clone of `cd59a4c` with a new virtual environment and no data files initially present.
 
 ## Reproduce on macOS or Linux
 
@@ -41,7 +41,7 @@ The Python 3.11 Windows x64 wheel resolver completed successfully. The PowerShel
 
 ## Belt photo crop check
 
-After merging `main` at `d3f0a2e`, the two documented sample commands from [the belt crop guide](belt_crop.md) produced readable images at 460 × 220 and 320 × 160 pixels. The crop test suite passed all 11 tests with `python -m pytest tests/test_crop_belt_image.py -q`.
+In the fresh clone of `cd59a4c`, the two documented sample commands from [the belt crop guide](belt_crop.md) produced readable images at 460 × 220 and 320 × 160 pixels. After installing `pytest` separately, `python -m pytest tests/test_crop_belt_image.py -q` passed all 11 tests. The crop outputs and pytest cache were ignored by Git.
 
 ## Application commands awaiting a script
 
