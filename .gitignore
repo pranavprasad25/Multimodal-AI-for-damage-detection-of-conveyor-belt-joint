@@ -1,0 +1,6 @@
+# Local dataset working copies
+/SIH26008-datasets/
+/datasets/**/raw/
+/datasets/sensor/coal-mine-conveyor/
+/datasets/vision/beltcrack/
+/datasets/vision/cbcd-sample/
