@@ -5,9 +5,15 @@
 /datasets/vision/beltcrack/
 /datasets/vision/cbcd-sample/
 
-# Python development and generated outputs
+# Python environment and generated files
 .venv/
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.env
+.env.local
+.DS_Store
+
+/data/processed/
+/checkpoints/
 outputs/
