@@ -4,3 +4,10 @@
 /datasets/sensor/coal-mine-conveyor/
 /datasets/vision/beltcrack/
 /datasets/vision/cbcd-sample/
+
+# Python development and generated outputs
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+outputs/

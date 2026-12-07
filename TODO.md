@@ -127,7 +127,7 @@ A teammate can train or load the saved sensor pipeline, enter fresh readings in 
 
 A trained vision checkpoint returns localized predictions on images from held-out sequences.
 
-- [ ] **T17. Build the OpenCV belt image preparation script** · [#41](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/41)
+- [x] **T17. Build the OpenCV belt image preparation script** · [#41](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/41)
   - **Planned owner** Mithun (`mithunkarthik07`)
   - **Dependencies** T01
   - **Work** Start with an available belt image and load, crop, and resize it using explicit settings. Save a preview and handle unreadable paths and invalid crop regions.
