@@ -4,3 +4,15 @@
 /datasets/sensor/coal-mine-conveyor/
 /datasets/vision/beltcrack/
 /datasets/vision/cbcd-sample/
+
+# Python environment and generated files
+.venv/
+__pycache__/
+*.py[cod]
+.env
+.env.local
+.DS_Store
+
+/data/processed/
+/checkpoints/
+/outputs/

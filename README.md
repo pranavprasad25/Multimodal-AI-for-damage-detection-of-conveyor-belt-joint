@@ -12,6 +12,19 @@ A Smart India Hackathon (SIH26008) project by Code Syndicate 6. The goal is to d
 
 The first milestone is a software-only sensor model that predicts an operating condition from fresh terminal input. The [project to-do list](TODO.md) tracks the full backlog and current assignments. The [roadmap](ROADMAP.md) summarizes the milestone goals.
 
+## Getting started
+
+Use Python 3.11 and run the commands from the repository root. On Windows, open PowerShell and run:
+
+```powershell
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip check
+.\.venv\Scripts\python.exe scripts/check_setup.py
+```
+
+On macOS or Linux, use `python3.11 -m venv .venv`, then replace `.\.venv\Scripts\python.exe` with `./.venv/bin/python` in the remaining commands. The check prints the installed versions of the sprint libraries. It runs without the CSV.
+
 ## Dataset setup
 
 Store datasets in a local folder **outside the Git clone**. Use the same relative paths on every machine and keep the original files intact.
@@ -36,7 +49,7 @@ Start with the coal-mine CSV for the sensor baseline. The first model uses belt 
 
 ### Pass your local dataset path
 
-Set `CONVEYOR_DATA_DIR` to the dataset folder on your computer. This is the dataset path convention for the planned preprocessing and training scripts. Set it in the same terminal where you run the scripts.
+The setup check looks for `../SIH26008-datasets/sensor/coal-mine-conveyor/dataset.csv` relative to the repository root. If your dataset folder is elsewhere, set `CONVEYOR_DATA_DIR` in the terminal where you run the check. This is also the dataset path convention for the planned preprocessing and training scripts.
 
 **Windows PowerShell**
 
@@ -53,6 +66,14 @@ ls "$CONVEYOR_DATA_DIR/sensor/coal-mine-conveyor/dataset.csv"
 ```
 
 Replace the example path with your dataset folder. Commit source notes, preparation scripts, and split manifests. Keep CSVs, raw images, annotations, and downloaded archives in local or shared dataset storage.
+
+To verify the original file, run `scripts/check_setup.py --check-data` with the virtual environment Python. It checks the file against the [Figshare version 1](https://doi.org/10.6084/m9.figshare.19804159.v1) MD5 checksum `73e76d398eed7383bc34a7ca2f32b17b`. Set `CONVEYOR_CSV_PATH` to a specific file if you need to override both the default and `CONVEYOR_DATA_DIR` for this check. Relative overrides resolve from the repository root.
+
+Use `data/processed/` for generated tables and split files and `checkpoints/` for fitted models and weights. Git ignores both directories.
+
+## Fresh-clone smoke check
+
+Clone the branch or revision containing this guide into a new directory, then follow the setup commands above in that clone. The expected result is `No broken requirements found.` from pip and a version line for each library from the setup check. Optionally place the original CSV locally and run `--check-data` to verify the dataset separately. The [smoke-check record](docs/setup-smoke-check.md) lists the commands verified and the checks waiting on teammate scripts.
 
 ## License
 
