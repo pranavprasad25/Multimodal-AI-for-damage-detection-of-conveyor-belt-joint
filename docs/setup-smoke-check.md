@@ -39,10 +39,13 @@ The Python 3.11 Windows x64 wheel resolver completed successfully. The PowerShel
 ./.venv/bin/python -m pip install --dry-run --ignore-installed --only-binary=:all: --platform win_amd64 --python-version 3.11 --implementation cp --abi cp311 -r requirements.txt
 ```
 
+## Belt photo crop check
+
+After merging `main` at `d3f0a2e`, the two documented sample commands from [the belt crop guide](belt_crop.md) produced readable images at 460 × 220 and 320 × 160 pixels. The crop test suite passed all 11 tests with `python -m pytest tests/test_crop_belt_image.py -q`.
+
 ## Application commands awaiting a script
 
-| Work | Status at `b4e73b6` |
+| Work | Status at `d3f0a2e` |
 | --- | --- |
-| [#41](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/41) Belt photo crop | No application script on `main`. |
 | [#42](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/42) CSV preprocessing and split | No application script on `main`. |
 | [#44](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/44) Training and manual prediction | No application scripts on `main`. |
