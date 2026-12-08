@@ -6,10 +6,10 @@ This checklist tracks all 40 SIH26008 project tasks. Each `T` number identifies 
 
 | Team member | Active issue | To-do items |
 | --- | --- | --- |
-| Mithun | [#41](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/41) Build an OpenCV belt photo crop script | T17 |
-| Rohit | [#42](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/42) Preprocess the conveyor sensor CSV and save a reproducible split | T08, T09 |
-| Pramit | [#43](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/43) Set up project dependencies and verify a fresh clone | T01, T04 |
-| Pranav | [#44](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/44) Train the first Random Forest and add manual sensor prediction | T10, T12, T13 |
+| Mithun | [#51](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/51) Stage and inspect a BeltCrack image subset | T06 |
+| Rohit | [#50](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/50) Inventory dataset sources and sharing terms | T02 |
+| Pramit | [#52](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/52) Test manual-input validation and preprocessing parity | T14 |
+| Pranav | [#53](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/53) Evaluate the sensor classifier on the frozen holdout | T11 |
 
 ## Daily review
 
@@ -23,13 +23,13 @@ The current milestone is a software-only sensor prototype with a real prediction
 
 The team can reproduce the dataset audit and knows the exact inputs and supported labels for the first sensor model.
 
-- [ ] **T01. Set up the software-only development environment** · [#43](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/43)
+- [x] **T01. Set up the software-only development environment** · [#43](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/43)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** Can start immediately.
   - **Work** Add a minimal Python environment, dependency instructions, and a place for local configuration in the implementation repo. Document one setup procedure for the team's Windows machines and how to verify the environment.
   - **Done when** A teammate can clone the implementation repo, install dependencies, and run a basic import check. Generated files, environments, raw datasets, and weights are ignored where appropriate.
 
-- [ ] **T02. Inventory dataset sources and redistribution terms**
+- [ ] **T02. Inventory dataset sources and redistribution terms** · [#50](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/50)
   - **Planned owner** Rohit (`Rohith-N-M`)
   - **Dependencies** Can start immediately.
   - **Work** Record the supplied-file status and inventory the Figshare CSV, BeltCrack, and separately identified supplementary options. Record source URL, version, usage terms, intended branch, and known access or size constraints for each source.
@@ -41,7 +41,7 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
   - **Work** Verify the expected 150 rows, headers, blanks, duplicates, label counts, units, and value ranges on the actual downloaded file. Record the missing vibration, timestamps, run identifiers, and splice-specific rupture outcomes.
   - **Done when** The audit records the five operating states and units for each measured column. The original CSV is preserved and the report identifies what the available rows can support.
 
-- [ ] **T04. Agree on local dataset paths and a shared file manifest** · [#43](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/43)
+- [x] **T04. Agree on local dataset paths and a shared file manifest** · [#43](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/43)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T02
   - **Work** Document where each teammate stores raw files, processed outputs, and checkpoints outside the public Git history. Record checksums where available and give loader paths through config or command-line flags.
@@ -53,7 +53,7 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
   - **Work** Check the lab belt-drive source and any accessible real supplementary datasets for downloadable files, units, grouping IDs, and labels. Document which measurements are simultaneous and keep bearing or drive data separate from mine-conveyor data.
   - **Done when** There is a source-and-feature table with acquisition status for each candidate. The report identifies whether any accessible source supports a justified vibration benchmark and explains the remaining gaps.
 
-- [ ] **T06. Verify and stage a BeltCrack download for the vision work**
+- [ ] **T06. Verify and stage a BeltCrack download for the vision work** · [#51](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/51)
   - **Planned owner** Mithun (`mithunkarthik07`)
   - **Dependencies** T02, T04
   - **Work** Plan storage for one complete subset, including all archive parts and extraction space. Check source license and checksums where published, then inspect the extracted image and annotation layout.
@@ -69,43 +69,43 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
 
 A teammate can train or load the saved sensor pipeline, enter fresh readings in the documented units, and reproduce the held-out evaluation.
 
-- [ ] **T08. Build reproducible sensor CSV preprocessing** · [#42](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/42)
+- [x] **T08. Build reproducible sensor CSV preprocessing** · [#42](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/42)
   - **Planned owner** Rohit (`Rohith-N-M`)
   - **Dependencies** T01, T03, T04, T07
   - **Work** Normalize headers and translate labels while preserving a mapping to the original source. Validate numeric types, blanks, unknown labels, and source provenance before exporting features.
   - **Done when** A clean run produces the same processed table from the same raw checksum. Preprocessing reports rejected rows and keeps the original CSV untouched.
 
-- [ ] **T09. Create fixed sensor splits and check for leakage** · [#42](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/42)
+- [x] **T09. Create fixed sensor splits and check for leakage** · [#42](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/42)
   - **Planned owner** Rohit (`Rohith-N-M`)
   - **Dependencies** T08
   - **Work** Use a seeded stratified split for this CSV and keep a record of the selected row IDs. Check exact duplicates across splits and document the limitations caused by missing machine and run IDs. Define grouped splitting for future sources that provide run or machine identifiers.
   - **Done when** Train, validation where used, and test inputs can be recreated from a split manifest. The evaluation states that the CSV is exploratory and cannot verify independence by run.
 
-- [ ] **T10. Train a simple supervised sensor baseline** · [#44](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/44)
+- [x] **T10. Train a simple supervised sensor baseline** · [#44](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/44)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T08, T09
   - **Work** Fit a majority-class baseline and a small Random Forest using the agreed features. Use training folds for any tuning and keep the frozen test rows for final comparison.
   - **Done when** Training runs reproducibly and records the config, seed, and selected features. Both baselines produce predictions for the same held-out rows.
 
-- [ ] **T11. Evaluate the first sensor classifier**
+- [ ] **T11. Evaluate the first sensor classifier** · [#53](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/53)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T10
   - **Work** Report precision, recall, macro F1, confusion matrix, and normal-row false alarm rate with denominators. Inspect misclassifications and document how balanced source labels differ from operating prevalence.
   - **Done when** The report ties each predicted label to the actual source label map. The report describes fault-state classification and the limits of the row-level evaluation.
 
-- [ ] **T12. Export the trained sensor pipeline and input metadata** · [#44](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/44)
+- [x] **T12. Export the trained sensor pipeline and input metadata** · [#44](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/44)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T10, T11
   - **Work** Save fitted preprocessing and classifier together with dependency versions, feature names and units, labels, and metrics. Record checkpoint provenance and provide a retrieval path for the team.
   - **Done when** A fresh Python process loads the artifact and reproduces predictions on saved examples. Manual inference can read its input contract from the saved metadata.
 
-- [ ] **T13. Build the manual sensor-input prediction command** · [#44](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/44)
+- [x] **T13. Build the manual sensor-input prediction command** · [#44](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/44)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T12
   - **Work** Prompt for speed, motor temperature, and current with units, and call the saved pipeline on the newly entered values. Display the predicted operating class and any documented inspection indicator the model supports.
   - **Done when** A teammate can enter a fresh numerical sample and obtain a genuine model prediction. Input formatting and range checks give actionable errors, and the command uses the saved feature order.
 
-- [ ] **T14. Test preprocessing parity and invalid manual inputs**
+- [ ] **T14. Test preprocessing parity and invalid manual inputs** · [#52](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/52)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T08, T13
   - **Work** Exercise missing, nonnumeric, swapped-column, and out-of-range examples. Compare the CLI and direct pipeline outputs for the same valid inputs.
