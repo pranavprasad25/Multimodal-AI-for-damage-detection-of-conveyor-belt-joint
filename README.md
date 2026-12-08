@@ -103,6 +103,8 @@ Training reads `train.csv`, `test.csv`, and `split_manifest.json` from `data/pro
 | Random Forest | 29 | 96.7% | 0.966 |
 | Majority-class baseline | 6 | 20.0% | 0.067 |
 
+Run `python -m scripts.evaluate_sensor` with the released checkpoint and prepared split to reproduce the per-class results and inspect the missed misalignment case. [Frozen-holdout report](docs/sensor_v1_evaluation.md)
+
 Both models used the same 120 training rows and 30 stratified test rows, with six test examples per class. The source has no timestamps, run IDs, or labeled lead-up to splice rupture. This result measures classification of the recorded operating states. Early warning and transfer to a new belt remain unvalidated. See the [input and split specification](docs/sensor_preprocessing.md) and [Kejun Shen's source CSV, Figshare v1](https://doi.org/10.6084/m9.figshare.19804159.v1).
 
 ## Fresh-clone smoke check
