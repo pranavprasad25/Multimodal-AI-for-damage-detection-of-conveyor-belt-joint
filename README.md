@@ -10,7 +10,7 @@ A Smart India Hackathon (SIH26008) project by Code Syndicate 6. The goal is to d
 
 ## Project status
 
-The first milestone is a software-only sensor model that predicts an operating condition from fresh terminal input. The [project to-do list](TODO.md) tracks the full backlog and current assignments. The [roadmap](ROADMAP.md) summarizes the milestone goals.
+The first software-only sensor model predicts the current operating state from three new readings. The [project to-do list](TODO.md) tracks the full backlog and current assignments. The [roadmap](ROADMAP.md) summarizes the milestone goals.
 
 ## Getting started
 
@@ -70,6 +70,40 @@ Replace the example path with your dataset folder. Commit source notes, preparat
 To verify the original file, run `scripts/check_setup.py --check-data` with the virtual environment Python. It checks the file against the [Figshare version 1](https://doi.org/10.6084/m9.figshare.19804159.v1) MD5 checksum `73e76d398eed7383bc34a7ca2f32b17b`. Set `CONVEYOR_CSV_PATH` to a specific file if you need to override both the default and `CONVEYOR_DATA_DIR` for this check. Relative overrides resolve from the repository root.
 
 Use `data/processed/` for generated tables and split files and `checkpoints/` for fitted models and weights. Git ignores both directories.
+
+## Predict an operating state
+
+Run these commands from the repository root with the Python 3.11 environment from Getting started activated. In PowerShell, you can also replace `python` with `.\.venv\Scripts\python.exe`.
+
+1. Download the team's [sensor-v1.joblib checkpoint](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/releases/download/sensor-v1.0.0/sensor-v1.joblib) into `checkpoints/`, or train it with the commands below. Only load trusted joblib files. The published file's SHA-256 is `09bcda75599b6d38a57159009b57123f3fc81fb45aad69583c56f79129564f3d`.
+2. Run `python -m scripts.sensor_model predict`. Enter belt speed in m/s, motor temperature in °C, and motor current in A when prompted. Once the checkpoint is present, prediction works offline without the CSV.
+
+For a non-interactive prediction, supply all three named readings together.
+
+```bash
+python -m scripts.sensor_model predict --belt-speed-mps 3.87 --motor-temp-c 53.21 --motor-current-a 241.34
+```
+
+The CLI prints one of `normal`, `slip`, `misalignment`, `high_temperature`, or `belt_break`. It flags readings outside the training ranges. A small prototype belt will need its own validation before these industrial-data predictions can guide inspections.
+
+### Reproduce the checkpoint and evaluation
+
+Set your local dataset path as described above, then run these commands in order.
+
+```bash
+python scripts/prepare_sensor_data.py --verify-checksum
+python -m scripts.sensor_model train
+python -m scripts.sensor_model predict
+```
+
+Training reads `train.csv`, `test.csv`, and `split_manifest.json` from `data/processed/`. Use `train --data-dir PATH` to select another prepared directory and `--model PATH` with either command to select a checkpoint file. Training fits a standard scaler and a 100-tree Random Forest on the training rows only, with maximum depth 5, minimum leaf size 2, seed 42, and no hyperparameter search. It writes the fitted pipeline, feature order, units, label map, training ranges, versions, split provenance, and evaluation together in `checkpoints/sensor-v1.joblib`.
+
+| Model | Correct on the 30 held-out rows | Accuracy | Macro F1 |
+| --- | ---: | ---: | ---: |
+| Random Forest | 29 | 96.7% | 0.966 |
+| Majority-class baseline | 6 | 20.0% | 0.067 |
+
+Both models used the same 120 training rows and 30 stratified test rows, with six test examples per class. The source has no timestamps, run IDs, or labeled lead-up to splice rupture. This result measures classification of the recorded operating states. Early warning and transfer to a new belt remain unvalidated. See the [input and split specification](docs/sensor_preprocessing.md) and [Kejun Shen's source CSV, Figshare v1](https://doi.org/10.6084/m9.figshare.19804159.v1).
 
 ## Fresh-clone smoke check
 
