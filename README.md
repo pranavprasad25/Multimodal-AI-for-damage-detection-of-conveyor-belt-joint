@@ -27,7 +27,7 @@ On macOS or Linux, use `python3.11 -m venv .venv`, then replace `.\.venv\Scripts
 
 ## Dataset setup
 
-Store datasets in a local folder **outside the Git clone**. Use the same relative paths on every machine and keep the original files intact.
+Store datasets in a local folder **outside the Git clone**. Use the same relative paths on every machine and keep the original files intact. See [the dataset source & sharing terms inventory](docs/dataset_sources.md) for versions, licenses, published checksums, and download blockers.
 
 | Dataset | Download | Place it here |
 | --- | --- | --- |
