@@ -10,8 +10,8 @@ This inventory records the version, license/sharing status, local retrieval path
 | Dataset | Branch / Use | Version | License / Terms | Share in Git? | Published Checksum | Download Status |
 | --- | --- | --- | --- | --- | --- | --- |
 | **BeltCrack** (`BeltCrack14ks` / `BeltCrack9kd`) | Vision (`vision/beltcrack/`) | ScienceDB `V1` (`1.0.0`) | **CC BY-SA 4.0** (dataset) · **Apache-2.0** (GitHub code) | No (external CC BY-SA 4.0 data & large size) | Not published in ScienceDB JSON-LD or README | Requires browser download from ScienceDB + unzip password `cv205` |
-| **Coal-mine conveyor sensor CSV** | Sensor (`sensor/coal-mine-conveyor/`) | Figshare `v1` (`19804159.v1`) | **Missing on Figshare record** (`license: None`) | No (missing explicit redistribution license) | MD5 `73e76d398eed7383bc34a7ca2f32b17b` | Available via direct download (`4,848` bytes) and verified locally |
-| **CBCD** (optional OpenCV check) | Vision (`vision/cbcd-sample/`) | OSF `vm3wt` | **Missing on OSF node** (`node_license: None`; paper is CC BY 4.0) | No (missing explicit node license) | Not published in OSF node summary | Publicly accessible via OSF; optional |
+| **Coal-mine conveyor sensor CSV** | Sensor (`sensor/coal-mine-conveyor/`) | Figshare `v1` (`19804159.v1`) | CC BY 4.0 in the versioned DOI metadata | No (project keeps raw datasets outside Git) | MD5 `73e76d398eed7383bc34a7ca2f32b17b` | Available via direct download (`4,848` bytes) and verified locally |
+| **CBCD** (optional OpenCV check) | Vision (`vision/cbcd-sample/`) | OSF `vm3wt` | OSF node license field empty; paper is CC BY 4.0 | No (project keeps raw datasets outside Git) | Per-file MD5 and SHA-256 in the OSF files API | Publicly accessible via OSF; optional |
 
 ---
 
@@ -49,7 +49,7 @@ This inventory records the version, license/sharing status, local retrieval path
   - Direct file URL: https://ndownloader.figshare.com/files/35203396
 - **Version:** Figshare `v1` (`19804159.v1`), single file `dataset.csv` (`4,848` bytes, `150` rows, `6` columns).
 - **License & Sharing Terms:**
-  - The Figshare API record has **no license attached** (`license: None`).
+  - The Figshare API license fields are empty. The versioned DOI registration for Kejun Shen's CSV specifies Creative Commons Attribution 4.0 International. [DataCite rights metadata](https://api.datacite.org/dois/10.6084/m9.figshare.19804159.v1)
   - **What can be shared in this repo:** Preprocessing scripts, split manifests (row IDs + checksums), and documentation. Do **not** commit `dataset.csv`.
 - **Local Retrieval Path, Units & Labels:**
   - Place at `../SIH26008-datasets/sensor/coal-mine-conveyor/dataset.csv` (or set `CONVEYOR_DATA_DIR` / `CONVEYOR_CSV_PATH`).
@@ -78,7 +78,7 @@ This inventory records the version, license/sharing status, local retrieval path
   - Format: `.jpg` images with paired YOLO-format `.txt` bounding-box label files.
   - Keep strictly separate from `vision/beltcrack/` because CBCD and BeltCrack come from different experiments and label schemas.
 - **Checksum & Download Status:**
-  - **Checksum:** Not published on the OSF node summary (OSF API reports per-file byte sizes).
+  - Compare the local file hash with the matching file's `attributes.extra.hashes.sha256` or `md5`. [OSF files API](https://api.osf.io/v2/nodes/vm3wt/files/osfstorage/)
   - **Status:** Publicly accessible on OSF; optional for setup verification.
 
 ---
