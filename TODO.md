@@ -7,9 +7,7 @@ This checklist tracks all 40 SIH26008 project tasks. Each `T` number identifies 
 | Team member | Active issue | To-do items |
 | --- | --- | --- |
 | Mithun | [#51](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/51) Stage and inspect a BeltCrack image subset | T06 |
-| Rohit | [#50](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/50) Inventory dataset sources and sharing terms | T02 |
 | Pramit | [#52](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/52) Test manual-input validation and preprocessing parity | T14 |
-| Pranav | [#53](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/53) Evaluate the sensor classifier on the frozen holdout | T11 |
 
 ## Daily review
 
@@ -29,7 +27,7 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
   - **Work** Add a minimal Python environment, dependency instructions, and a place for local configuration in the implementation repo. Document one setup procedure for the team's Windows machines and how to verify the environment.
   - **Done when** A teammate can clone the implementation repo, install dependencies, and run a basic import check. Generated files, environments, raw datasets, and weights are ignored where appropriate.
 
-- [ ] **T02. Inventory dataset sources and redistribution terms** · [#50](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/50)
+- [x] **T02. Inventory dataset sources and redistribution terms** · [#50](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/50)
   - **Planned owner** Rohit (`Rohith-N-M`)
   - **Dependencies** Can start immediately.
   - **Work** Record the supplied-file status and inventory the Figshare CSV, BeltCrack, and separately identified supplementary options. Record source URL, version, usage terms, intended branch, and known access or size constraints for each source.
@@ -87,7 +85,7 @@ A teammate can train or load the saved sensor pipeline, enter fresh readings in 
   - **Work** Fit a majority-class baseline and a small Random Forest using the agreed features. Use training folds for any tuning and keep the frozen test rows for final comparison.
   - **Done when** Training runs reproducibly and records the config, seed, and selected features. Both baselines produce predictions for the same held-out rows.
 
-- [ ] **T11. Evaluate the first sensor classifier** · [#53](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/53)
+- [x] **T11. Evaluate the first sensor classifier** · [#53](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/53)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T10
   - **Work** Report precision, recall, macro F1, confusion matrix, and normal-row false alarm rate with denominators. Inspect misclassifications and document how balanced source labels differ from operating prevalence.
