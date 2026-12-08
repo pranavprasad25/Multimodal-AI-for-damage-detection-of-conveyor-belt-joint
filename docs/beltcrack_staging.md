@@ -1,0 +1,62 @@
+# BeltCrack Staging & Inspection Plan (T06)
+
+This document records the T06 subset selection, storage plan, expected layout, category schema, retrieval blocker, and local inspection command for the **BeltCrack** vision dataset.
+
+> [!IMPORTANT]
+> **Keep all raw images, annotations, and archives outside Git.** Follow the shared dataset root (`../SIH26008-datasets/` or `$CONVEYOR_DATA_DIR`) documented in [README.md](../README.md#dataset-setup) and [docs/dataset_sources.md](dataset_sources.md).
+
+## 1. Chosen Subset & Source Terms
+
+Per [docs/dataset_sources.md](dataset_sources.md) (T02):
+
+- **Chosen primary subset:** **`BeltCrack14ks`**
+  - **Size:** 14,087 images across 29 sequences (strong saliency, dense crack scenes).
+  - **Why chosen:** Matches the authors' primary evaluation paths (`BeltCrack14ks/annotations/test/coco.json` in `UESTC-nnLab/BeltCrack`'s `vid_map_coco.py`) and provides dense crack examples for T18–T21.
+  - **Secondary subset (deferred):** `BeltCrack9kd` (9,645 images across 42 sequences, weak saliency / sparse crack scenes).
+- **Source:** ScienceDB `V1` (`1.0.0`), DOI [`10.57760/sciencedb.31181`](https://doi.org/10.57760/sciencedb.31181), [ScienceDB dataset page](https://www.scidb.cn/en/detail?dataSetId=46e3906e446f4d7bb7e200b72fc4ca98#p2).
+- **License & terms:** **CC BY-SA 4.0** for the dataset; **Apache-2.0** for `UESTC-nnLab/BeltCrack` baseline code. Attribution and ShareAlike apply to dataset derivatives.
+- **Extraction password:** `cv205` (per `UESTC-nnLab/BeltCrack` README).
+- **Published checksums:** None published in ScienceDB JSON-LD metadata or the authors' README; verify archive extraction integrity locally after download.
+
+## 2. Storage Plan & Shared Path Convention
+
+Stage archives and extracted files strictly outside the repository clone:
+
+```text
+../SIH26008-datasets/                  # or $CONVEYOR_DATA_DIR
+└── vision/
+    └── beltcrack/
+        ├── _archives/                 # Temporary downloaded multi-part archives (remove after verified extraction)
+        └── BeltCrack14ks/             # Extracted primary subset
+            ├── annotations/
+            │   └── test/
+            │       └── coco.json      # COCO-format annotations (plus train/val splits if provided)
+            └── <sequence_dirs>/       # Sequential conveyor-belt .jpg frames
+```
+
+- **Archive parts & extraction space:** ScienceDB distributes `BeltCrack14ks` as password-protected (`cv205`) multi-part archives through its web download interface. Plan for at least **2× the downloaded archive size** of free disk space during extraction (to hold both `_archives/` and the 14,087 unpacked images), then delete `_archives/` once extraction succeeds.
+
+## 3. Expected Category Names & Annotation Schema
+
+Verified against `UESTC-nnLab/BeltCrack` (`model_data/crack.txt` and `vid_map_coco.py`):
+
+- **Category name:** Single defect class `crack`.
+- **Annotation format:** COCO JSON (`images`, `annotations` with `[x, y, width, height]` pixel bounding boxes, and `categories`).
+
+## 4. Retrieval Status, Blocker & Minimum Authorized Sample
+
+- **Retrieval status:** **Blocked from automated CLI download** on this machine.
+- **Precise blocker:** ScienceDB does not expose static direct-download URLs in its metadata (`distribution: null`; downloads are gated behind an interactive browser session on `scidb.cn`), so automated `curl` / `Invoke-WebRequest` fetching cannot retrieve the archive parts.
+- **Minimum authorized sample needed to proceed:**
+  1. **Full staging:** A teammate downloads the `BeltCrack14ks` multi-part archives via browser from the [ScienceDB record](https://www.scidb.cn/en/detail?dataSetId=46e3906e446f4d7bb7e200b72fc4ca98#p2) and extracts them with password `cv205` into `$CONVEYOR_DATA_DIR/vision/beltcrack/BeltCrack14ks/`.
+  2. **Minimum sample fallback:** At least **one complete sequence folder** of `.jpg` frames together with its matching **COCO annotation JSON** (`coco.json`) placed under `$CONVEYOR_DATA_DIR/vision/beltcrack/BeltCrack14ks/` so local annotation overlay inspection and T18 COCO-to-YOLO conversion can be verified on real images.
+
+## 5. Local Inspection Command
+
+Once `BeltCrack14ks` (or the minimum single-sequence sample) is staged locally, run:
+
+```powershell
+.\.venv\Scripts\python.exe scripts/inspect_beltcrack.py --subset BeltCrack14ks --sample-count 5
+```
+
+This validates the COCO JSON structure and bounding-box bounds, prints category names and counts, and writes annotated preview images to `outputs/beltcrack_inspection/` (ignored by Git).
