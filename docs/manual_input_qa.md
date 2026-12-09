@@ -1,5 +1,7 @@
 # Manual sensor input checks
 
+The [sensor-v1.0.0 contract](contracts/sensor-v1.0.0.json) records the interface used by this suite. Its contract test compares the ordered inputs, units, original labels, and target with preprocessing constants, checkpoint metadata, and fitted pipeline names and classes. Running the suite against the published asset also checks the recorded training ranges and source checksum. The [source audit in PR #68](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/pull/68) gives the full-dataset ranges and unit evidence.
+
 The QA suite compares the prediction printed by both CLI modes with a direct call to the saved pipeline. Named flags are passed in a different order from the pipeline columns. The interactive test checks the sequence and units of all three prompts.
 
 ## Release results

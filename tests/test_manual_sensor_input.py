@@ -2,6 +2,7 @@
 
 import hashlib
 import io
+import json
 import os
 import sys
 from pathlib import Path
@@ -11,7 +12,10 @@ import pandas as pd
 import pytest
 
 from scripts.evaluate_sensor import RELEASE_SHA256
-from scripts.prepare_sensor_data import LABEL_MAP, RAW_TARGET_COLUMN, RAW_TO_NORMALIZED_FEATURES, prepare_sensor_data
+from scripts.prepare_sensor_data import (
+    EXPECTED_MD5, FEATURE_COLUMNS, FEATURE_UNITS, LABEL_MAP, RAW_TARGET_COLUMN,
+    RAW_TO_NORMALIZED_FEATURES, REPO_ROOT, TARGET_COLUMN, prepare_sensor_data,
+)
 from scripts.sensor_model import main, train
 
 
@@ -40,6 +44,36 @@ def checkpoint(tmp_path_factory):
 def flags(speed, temperature, current):
     # Deliberately supply the flags in a different order from the pipeline's columns.
     return [f"--motor-current-a={current}", f"--belt-speed-mps={speed}", f"--motor-temp-c={temperature}"]
+
+
+def test_versioned_contract_matches_preprocessing_and_checkpoint(checkpoint):
+    contract = json.loads((REPO_ROOT / "docs/contracts/sensor-v1.0.0.json").read_text(encoding="utf-8"))
+    inputs = contract["inputs_in_pipeline_order"]
+    names = [item["name"] for item in inputs]
+    units = [item["unit"] for item in inputs]
+    output = contract["output"]
+    bundle = joblib.load(checkpoint)
+    metadata = bundle["metadata"]
+    pipeline = bundle["pipeline"]
+
+    assert contract["checkpoint_sha256"] == RELEASE_SHA256
+    assert contract["source_md5"] == EXPECTED_MD5
+    assert [item["source_header"] for item in inputs] == list(RAW_TO_NORMALIZED_FEATURES)
+    assert names == list(RAW_TO_NORMALIZED_FEATURES.values()) == list(FEATURE_COLUMNS)
+    assert names == [f["name"] for f in metadata["features"]] == pipeline.feature_names_in_.tolist()
+    assert units == [FEATURE_UNITS[name] for name in names] == [f["unit"] for f in metadata["features"]]
+    assert [item["cli_flag"] for item in inputs] == ["--" + name.replace("_", "-") for name in names]
+    assert output["source_header"] == RAW_TARGET_COLUMN
+    assert output["target"] == TARGET_COLUMN == metadata["target"]
+    assert output["label_map"] == LABEL_MAP == metadata["label_map"]
+    assert sorted(output["label_map"].values()) == pipeline.classes_.tolist()
+    assert contract["checkpoint_format"] == metadata["format_version"]
+
+    if os.environ.get("CONVEYOR_QA_CHECKPOINT"):
+        assert metadata["source_md5"] == contract["source_md5"]
+        assert [item["training_range_inclusive"] for item in inputs] == [
+            [f["min"], f["max"]] for f in metadata["features"]
+        ]
 
 
 @pytest.mark.parametrize("readings", [(3.87, 53.21, 241.34), (3.12, 87.63, 265.47)])

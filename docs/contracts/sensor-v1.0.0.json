@@ -1,0 +1,54 @@
+{
+  "release": "sensor-v1.0.0",
+  "checkpoint_sha256": "09bcda75599b6d38a57159009b57123f3fc81fb45aad69583c56f79129564f3d",
+  "checkpoint_format": 1,
+  "source_doi": "10.6084/m9.figshare.19804159.v1",
+  "source_md5": "73e76d398eed7383bc34a7ca2f32b17b",
+  "input_representation": "Three fresh numeric readings in physical units. The saved pipeline applies its fitted standard scaler before classification.",
+  "inputs_in_pipeline_order": [
+    {
+      "source_header": "皮带速度m/s",
+      "name": "belt_speed_mps",
+      "unit": "m/s",
+      "cli_flag": "--belt-speed-mps",
+      "minimum_allowed": 0,
+      "training_range_inclusive": [2.2, 4.32]
+    },
+    {
+      "source_header": "电机温度℃",
+      "name": "motor_temp_c",
+      "unit": "°C",
+      "cli_flag": "--motor-temp-c",
+      "minimum_allowed": null,
+      "training_range_inclusive": [51.4, 93.4]
+    },
+    {
+      "source_header": "电机电流A",
+      "name": "motor_current_a",
+      "unit": "A",
+      "cli_flag": "--motor-current-a",
+      "minimum_allowed": 0,
+      "training_range_inclusive": [208.3, 321.3]
+    }
+  ],
+  "manual_input": {
+    "required": "Supply all three named flags in any order, or omit all three and enter one value per prompt in pipeline order.",
+    "reject": "Incomplete input, blank or nonnumeric values, NaN, infinities, negative speed or current, and a checkpoint input order that disagrees with the fitted pipeline produce an error and no prediction.",
+    "range_warning": "An otherwise valid reading outside its training range prints a warning to stderr and proceeds to inference. Exact endpoints are in range.",
+    "range_basis": "Ranges come from the 120 training rows. The full source CSV also contains lower speeds, down to 1.86 m/s."
+  },
+  "output": {
+    "source_header": "皮带运行状态",
+    "target": "operating_state",
+    "meaning": "Recorded operating state for the three supplied readings.",
+    "cli_output": "Predicted operating state: <class>",
+    "label_map": {
+      "正常": "normal",
+      "打滑": "slip",
+      "跑偏": "misalignment",
+      "高温": "high_temperature",
+      "断带": "belt_break"
+    }
+  },
+  "limitations": "The CSV supplies no vibration, joint ID, timestamps, machine/run IDs, or splice-specific future outcome. The belt_break label describes a recorded condition. Warning lead time and transfer to a new belt require separate validation."
+}

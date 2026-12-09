@@ -11,7 +11,6 @@ Each person can start their first issue from the current release and merged code
 | Mithun | [#59](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/59) Convert crack annotations | [#60](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/60) Verify sequence splits |
 | Rohit | [#61](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/61) Qualify vibration data | [#62](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/62) Benchmark vibration anomalies |
 | Pramit | [#63](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/63) Verify a clean installation | [#64](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/64) Reproduce training and evaluation |
-| Pranav | [#65](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/65) Audit the source CSV | [#66](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/66) Freeze the v1 input contract |
 
 Pramit’s two issues share T16. Check off that item after both the released prediction path and the clean training run have been verified.
 
@@ -63,7 +62,7 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
   - **Work** Plan storage for one complete subset, including all archive parts and extraction space. Check source license and checksums where published, then inspect the extracted image and annotation layout.
   - **Done when** Record which subset is staged and sample the original annotations against a few images. If download access is blocked, document the exact blocker and the minimum authorized sample needed to proceed.
 
-- [ ] **T07. Freeze the first sensor model's inputs and prediction target** · [#66](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/66)
+- [x] **T07. Freeze the first sensor model's inputs and prediction target** · [#66](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/66)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T03
   - **Work** Define the v1 features as belt speed in m/s, motor temperature in °C, and motor current in A, subject to the audit. Define the five supported class names and keep the operating-state prediction separate from future rupture forecasting.
