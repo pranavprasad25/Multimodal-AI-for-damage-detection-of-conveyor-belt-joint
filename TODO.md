@@ -4,7 +4,16 @@ This checklist tracks all 40 SIH26008 project tasks. Each `T` number identifies 
 
 ## Current assignments
 
-The current round is complete. The next assignments will be selected during daily review.
+Each person can start their first issue from the current release and merged code. Their second issue follows their own first issue.
+
+| Team member | First issue | Second issue |
+| --- | --- | --- |
+| Mithun | [#59](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/59) Convert crack annotations | [#60](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/60) Verify sequence splits |
+| Rohit | [#61](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/61) Qualify vibration data | [#62](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/62) Benchmark vibration anomalies |
+| Pramit | [#63](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/63) Verify a clean installation | [#64](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/64) Reproduce training and evaluation |
+| Pranav | [#65](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/65) Audit the source CSV | [#66](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/66) Freeze the v1 input contract |
+
+Pramit’s two issues share T16. Check off that item after both the released prediction path and the clean training run have been verified.
 
 ## Daily review
 
@@ -30,8 +39,8 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
   - **Work** Record the supplied-file status and inventory the Figshare CSV, BeltCrack, and separately identified supplementary options. Record source URL, version, usage terms, intended branch, and known access or size constraints for each source.
   - **Done when** The source manifest identifies which files can be shared and how teammates retrieve the others. The public implementation repo contains source documentation without restricted raw files.
 
-- [ ] **T03. Audit the original coal-mine conveyor CSV**
-  - **Planned owner** Rohit (`Rohith-N-M`)
+- [ ] **T03. Audit the original coal-mine conveyor CSV** · [#65](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/65)
+  - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T02
   - **Work** Verify the expected 150 rows, headers, blanks, duplicates, label counts, units, and value ranges on the actual downloaded file. Record the missing vibration, timestamps, run identifiers, and splice-specific rupture outcomes.
   - **Done when** The audit records the five operating states and units for each measured column. The original CSV is preserved and the report identifies what the available rows can support.
@@ -42,7 +51,7 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
   - **Work** Document where each teammate stores raw files, processed outputs, and checkpoints outside the public Git history. Record checksums where available and give loader paths through config or command-line flags.
   - **Done when** A teammate can find and validate the same raw CSV without hard-coded machine paths. Missing or unlicensed files have a documented retrieval path or a recorded blocker.
 
-- [ ] **T05. Find a usable vibration benchmark for later experiments**
+- [ ] **T05. Find a usable vibration benchmark for later experiments** · [#61](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/61)
   - **Planned owner** Rohit (`Rohith-N-M`)
   - **Dependencies** T02
   - **Work** Check the lab belt-drive source and any accessible real supplementary datasets for downloadable files, units, grouping IDs, and labels. Document which measurements are simultaneous and keep bearing or drive data separate from mine-conveyor data.
@@ -54,7 +63,7 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
   - **Work** Plan storage for one complete subset, including all archive parts and extraction space. Check source license and checksums where published, then inspect the extracted image and annotation layout.
   - **Done when** Record which subset is staged and sample the original annotations against a few images. If download access is blocked, document the exact blocker and the minimum authorized sample needed to proceed.
 
-- [ ] **T07. Freeze the first sensor model's inputs and prediction target**
+- [ ] **T07. Freeze the first sensor model's inputs and prediction target** · [#66](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/66)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T03
   - **Work** Define the v1 features as belt speed in m/s, motor temperature in °C, and motor current in A, subject to the audit. Define the five supported class names and keep the operating-state prediction separate from future rupture forecasting.
@@ -106,13 +115,13 @@ A teammate can train or load the saved sensor pipeline, enter fresh readings in 
   - **Work** Exercise missing, nonnumeric, swapped-column, and out-of-range examples. Compare the CLI and direct pipeline outputs for the same valid inputs.
   - **Done when** Tests verify that the CLI invokes the trained pipeline with the documented features. Invalid inputs are rejected or clearly flagged without fabricated predictions.
 
-- [ ] **T15. Evaluate a healthy-only vibration anomaly baseline when data supports it**
+- [ ] **T15. Evaluate a healthy-only vibration anomaly baseline when data supports it** · [#62](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/62)
   - **Planned owner** Rohit (`Rohith-N-M`)
   - **Dependencies** T05, T09
   - **Work** For an accessible benchmark, document accelerometer units, sample rate, run IDs, and window features such as RMS and peak-to-peak. Fit a healthy threshold and Isolation Forest when suitable, and evaluate on separate runs.
   - **Done when** A report identifies the dataset and whether the anomaly model improved the benchmark. If a suitable raw file is unavailable, document the blocker without delaying the supervised CSV milestone.
 
-- [ ] **T16. Run the first sensor milestone from a clean clone**
+- [ ] **T16. Run the first sensor milestone from a clean clone** · [#63](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/63) · [#64](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/64)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T11, T12, T13, T14
   - **Work** Write the exact commands for preparation, training, evaluation, and manual inference. Ask a teammate to execute the flow and record setup errors and the final outputs.
@@ -128,14 +137,14 @@ A trained vision checkpoint returns localized predictions on images from held-ou
   - **Work** Start with an available belt image and load, crop, and resize it using explicit settings. Save a preview and handle unreadable paths and invalid crop regions.
   - **Done when** A teammate can run the script on two images and inspect the outputs locally. Image coordinates and resizing choices are documented for the detection branch.
 
-- [ ] **T18. Convert BeltCrack COCO annotations to YOLO format**
+- [ ] **T18. Convert BeltCrack COCO annotations to YOLO format** · [#59](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/59)
   - **Planned owner** Mithun (`mithunkarthik07`)
   - **Dependencies** T06, T17
   - **Work** Map the source crack category and convert pixel boxes into normalized YOLO coordinates. Render sample boxes over the images and preserve author attribution and original annotations.
   - **Done when** Converted labels have valid bounds and agree with the source on a reviewed sample. The conversion reports skipped or invalid annotations and never fabricates missing classes.
 
-- [ ] **T19. Prepare sequence-level vision splits**
-  - **Planned owner** Rohit (`Rohith-N-M`)
+- [ ] **T19. Prepare sequence-level vision splits** · [#60](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/60)
+  - **Planned owner** Mithun (`mithunkarthik07`)
   - **Dependencies** T06, T18
   - **Work** Use the author's supplied sequence splits where available and record every sequence assignment. Check for duplicate images, absent labels, class mapping, and overlap between train and test.
   - **Done when** An auditable manifest keeps adjacent frames from the same sequence in a single split. The training config references those exact split files.
