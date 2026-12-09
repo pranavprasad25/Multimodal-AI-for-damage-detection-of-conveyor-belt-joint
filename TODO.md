@@ -4,10 +4,7 @@ This checklist tracks all 40 SIH26008 project tasks. Each `T` number identifies 
 
 ## Current assignments
 
-| Team member | Active issue | To-do items |
-| --- | --- | --- |
-| Mithun | [#51](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/51) Stage and inspect a BeltCrack image subset | T06 |
-| Pramit | [#52](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/52) Test manual-input validation and preprocessing parity | T14 |
+The current round is complete. The next assignments will be selected during daily review.
 
 ## Daily review
 
@@ -103,7 +100,7 @@ A teammate can train or load the saved sensor pipeline, enter fresh readings in 
   - **Work** Prompt for speed, motor temperature, and current with units, and call the saved pipeline on the newly entered values. Display the predicted operating class and any documented inspection indicator the model supports.
   - **Done when** A teammate can enter a fresh numerical sample and obtain a genuine model prediction. Input formatting and range checks give actionable errors, and the command uses the saved feature order.
 
-- [ ] **T14. Test preprocessing parity and invalid manual inputs** · [#52](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/52)
+- [x] **T14. Test preprocessing parity and invalid manual inputs** · [#52](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/52)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T08, T13
   - **Work** Exercise missing, nonnumeric, swapped-column, and out-of-range examples. Compare the CLI and direct pipeline outputs for the same valid inputs.
