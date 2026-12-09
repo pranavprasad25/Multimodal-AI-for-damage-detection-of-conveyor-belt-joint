@@ -42,6 +42,8 @@ This inventory records the version, license/sharing status, local retrieval path
 
 ## 2. Coal-Mine Conveyor Sensor CSV (Primary Sensor Baseline)
 
+See the [read-only source audit](sensor_source_audit.md) for the original headers, measured ranges, label counts, duplicate checks, and reproduction command.
+
 - **Purpose:** Exploratory tabular operating-state classification (`T03`, `T08`–`T14`).
 - **Original sources:**
   - Figshare record: https://figshare.com/articles/figure/dataset_csv/19804159
