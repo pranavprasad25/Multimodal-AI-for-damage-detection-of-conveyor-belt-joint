@@ -51,7 +51,7 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
   - **Work** Check the lab belt-drive source and any accessible real supplementary datasets for downloadable files, units, grouping IDs, and labels. Document which measurements are simultaneous and keep bearing or drive data separate from mine-conveyor data.
   - **Done when** There is a source-and-feature table with acquisition status for each candidate. The report identifies whether any accessible source supports a justified vibration benchmark and explains the remaining gaps.
 
-- [ ] **T06. Verify and stage a BeltCrack download for the vision work** · [#51](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/51)
+- [x] **T06. Verify and stage a BeltCrack download for the vision work** · [#51](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/51)
   - **Planned owner** Mithun (`mithunkarthik07`)
   - **Dependencies** T02, T04
   - **Work** Plan storage for one complete subset, including all archive parts and extraction space. Check source license and checksums where published, then inspect the extracted image and annotation layout.
