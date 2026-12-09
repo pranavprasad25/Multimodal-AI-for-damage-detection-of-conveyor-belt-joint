@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import math
 import os
 from pathlib import Path
 
@@ -27,10 +28,7 @@ def resolve_subset_dir(data_dir: Path | None = None, subset: str = DEFAULT_SUBSE
         if not base_dir.is_absolute():
             base_dir = REPO_ROOT / base_dir
 
-    candidate = base_dir / BELTCRACK_REL_DIR / subset
-    if candidate.is_dir():
-        return candidate
-    return base_dir / BELTCRACK_REL_DIR
+    return base_dir / BELTCRACK_REL_DIR / subset
 
 
 def find_coco_annotations(subset_dir: Path, annotations_path: Path | None = None) -> Path:
@@ -82,7 +80,8 @@ def inspect_coco_dataset(
         image_id = ann.get("image_id")
         bbox = ann.get("bbox")
         cat_id = ann.get("category_id")
-        if image_id not in images_by_id or not isinstance(bbox, list) or len(bbox) != 4:
+        if (image_id not in images_by_id or not isinstance(bbox, list) or len(bbox) != 4
+                or not all(type(v) in (float, int) and math.isfinite(v) for v in bbox)):
             invalid_boxes.append({"annotation_id": ann.get("id"), "reason": "missing image_id or malformed bbox"})
             continue
 
@@ -93,13 +92,16 @@ def inspect_coco_dataset(
 
         if w <= 0 or h <= 0 or x < 0 or y < 0:
             invalid_boxes.append({"annotation_id": ann.get("id"), "reason": f"non-positive or negative bbox {bbox}"})
+            continue
         elif img_w is not None and img_h is not None and (x + w > img_w or y + h > img_h):
             invalid_boxes.append(
                 {"annotation_id": ann.get("id"), "reason": f"bbox {bbox} exceeds image size ({img_w}x{img_h})"}
             )
+            continue
 
         if cat_id not in categories:
             invalid_boxes.append({"annotation_id": ann.get("id"), "reason": f"unknown category_id {cat_id}"})
+            continue
 
         annotations_by_image.setdefault(image_id, []).append(ann)
 
@@ -111,9 +113,11 @@ def inspect_coco_dataset(
     if not sampled_images:
         sampled_images = coco_data["images"][:sample_count]
 
-    for img_info in sampled_images:
+    for sample_number, img_info in enumerate(sampled_images, start=1):
         rel_name = img_info.get("file_name", "")
-        img_path = subset_dir / rel_name
+        img_path = (subset_dir / rel_name).resolve()
+        if not img_path.is_relative_to(subset_dir.resolve()):
+            raise ValueError(f"Image is outside the selected subset: {rel_name}")
         if not img_path.is_file():
             missing_images.append(rel_name)
             continue
@@ -138,9 +142,10 @@ def inspect_coco_dataset(
                 cv2.LINE_AA,
             )
 
-        out_name = f"inspected_{Path(rel_name).name}"
+        out_name = f"inspected_{sample_number}_{Path(rel_name).name}"
         out_path = output_dir / out_name
-        cv2.imwrite(str(out_path), frame)
+        if not cv2.imwrite(str(out_path), frame):
+            raise OSError(f"Could not save preview: {out_path}")
         rendered_files.append(out_path)
 
     return {
@@ -180,7 +185,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         ann_file = find_coco_annotations(subset_dir, args.annotations)
         summary = inspect_coco_dataset(subset_dir, ann_file, args.output_dir, args.sample_count)
-    except (OSError, ValueError) as error:
+    except (OSError, ValueError, KeyError, TypeError, cv2.error) as error:
         parser.exit(1, f"Error: {error}\n")
 
     print(f"Subset directory: {summary['subset_dir']}")
@@ -191,7 +196,7 @@ def main(argv: list[str] | None = None) -> int:
     if summary["missing_images"]:
         print(f"Missing/unreadable sampled images: {len(summary['missing_images'])}")
     print(f"Rendered {len(summary['rendered_files'])} preview(s) to {args.output_dir}")
-    return 0
+    return int(bool(summary["missing_images"] or summary["invalid_box_count"] or not summary["image_count"]))
 
 
 if __name__ == "__main__":

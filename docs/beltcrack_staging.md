@@ -34,7 +34,7 @@ Stage archives and extracted files strictly outside the repository clone:
             └── <sequence_dirs>/       # Sequential conveyor-belt .jpg frames
 ```
 
-- **Archive parts & extraction space:** ScienceDB distributes `BeltCrack14ks` as password-protected (`cv205`) multi-part archives through its web download interface. Plan for at least **2× the downloaded archive size** of free disk space during extraction (to hold both `_archives/` and the 14,087 unpacked images), then delete `_archives/` once extraction succeeds.
+- **Archive parts and space.** The team's source inventory lists eight RAR volumes for `BeltCrack14ks` (about 15 GiB combined). Select all eight volumes for this subset in ScienceDB and retain their original names together in `_archives/`. The 21-file figure on the DOI record includes both subsets. Budget roughly 30 GiB to start, then check the unpacked size reported by the archive tool before extraction. Test all volumes together using the first volume and the authors' password. [ScienceDB record](https://doi.org/10.57760/sciencedb.31181)
 
 ## 3. Expected Category Names & Annotation Schema
 
@@ -45,8 +45,8 @@ Verified against `UESTC-nnLab/BeltCrack` (`model_data/crack.txt` and `vid_map_co
 
 ## 4. Retrieval Status, Blocker & Minimum Authorized Sample
 
-- **Retrieval status:** **Blocked from automated CLI download** on this machine.
-- **Precise blocker:** ScienceDB does not expose static direct-download URLs in its metadata (`distribution: null`; downloads are gated behind an interactive browser session on `scidb.cn`), so automated `curl` / `Invoke-WebRequest` fetching cannot retrieve the archive parts.
+- **Retrieval status.** This checkout has no staged BeltCrack images or annotations. The inspector has been exercised on synthetic COCO fixtures. Inspection of real frames is pending.
+- **Retrieval blocker.** The DOI metadata supplies a landing page and no file URLs. The team still needs the matching volumes from the ScienceDB file list or a permitted sequence with its annotations.
 - **Minimum authorized sample needed to proceed:**
   1. **Full staging:** A teammate downloads the `BeltCrack14ks` multi-part archives via browser from the [ScienceDB record](https://www.scidb.cn/en/detail?dataSetId=46e3906e446f4d7bb7e200b72fc4ca98#p2) and extracts them with password `cv205` into `$CONVEYOR_DATA_DIR/vision/beltcrack/BeltCrack14ks/`.
   2. **Minimum sample fallback:** At least **one complete sequence folder** of `.jpg` frames together with its matching **COCO annotation JSON** (`coco.json`) placed under `$CONVEYOR_DATA_DIR/vision/beltcrack/BeltCrack14ks/` so local annotation overlay inspection and T18 COCO-to-YOLO conversion can be verified on real images.

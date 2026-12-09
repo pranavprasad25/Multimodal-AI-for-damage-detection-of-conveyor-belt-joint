@@ -79,7 +79,25 @@ def test_resolve_subset_dir_uses_env_var(tmp_path: Path, monkeypatch: pytest.Mon
 
 
 def test_main_exits_when_subset_missing(tmp_path: Path):
+    _create_staged_subset(tmp_path, "BeltCrack9kd")
     with pytest.raises(SystemExit) as exc_info:
         main(["--data-dir", str(tmp_path), "--subset", "BeltCrack14ks"])
 
     assert exc_info.value.code == 1
+
+
+def test_repeated_frame_names_and_malformed_box(tmp_path):
+    subset = _create_staged_subset(tmp_path)
+    second = subset / "seq_02" / "frame_0001.jpg"
+    second.parent.mkdir()
+    second.write_bytes((subset / "seq_01" / second.name).read_bytes())
+    ann_file = find_coco_annotations(subset)
+    data = json.loads(ann_file.read_text(encoding="utf-8"))
+    data["images"].append(dict(data["images"][0], id=2, file_name="seq_02/frame_0001.jpg"))
+    data["annotations"].append(dict(data["annotations"][0], id=11, image_id=2))
+    data["annotations"].append(dict(data["annotations"][0], id=12, bbox=[None, 0, 10, 10]))
+    ann_file.write_text(json.dumps(data), encoding="utf-8")
+    result = inspect_coco_dataset(subset, ann_file, tmp_path / "previews")
+    assert result["invalid_box_count"] == 1
+    assert len(set(result["rendered_files"])) == 2
+    assert all(Path(path).is_file() for path in result["rendered_files"])
