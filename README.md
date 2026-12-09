@@ -86,6 +86,8 @@ python -m scripts.sensor_model predict --belt-speed-mps 3.87 --motor-temp-c 53.2
 
 The CLI prints one of `normal`, `slip`, `misalignment`, `high_temperature`, or `belt_break`. It flags readings outside the training ranges. A small prototype belt will need its own validation before these industrial-data predictions can guide inspections.
 
+See the [manual-input QA record](docs/manual_input_qa.md) for verified examples, invalid-input behavior, and commands to repeat the checks with the release checkpoint.
+
 ### Reproduce the checkpoint and evaluation
 
 Set your local dataset path as described above, then run these commands in order.

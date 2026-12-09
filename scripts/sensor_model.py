@@ -117,7 +117,10 @@ def predict(model_path, supplied):
     for feature in features:
         name, unit = feature["name"], feature["unit"]
         prompt = f"{READING_NAMES[name]} ({unit})"
-        raw = supplied[name] if supplied else input(f"{prompt}: ")
+        try:
+            raw = supplied[name] if supplied else input(f"{prompt}: ")
+        except EOFError:
+            raise ValueError(f"{prompt} is required.") from None
         try:
             value = float(raw)
         except (TypeError, ValueError):
