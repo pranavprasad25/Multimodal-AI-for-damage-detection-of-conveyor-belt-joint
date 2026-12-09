@@ -80,12 +80,12 @@ The interactive prompts and echoed readings appear on combined lines in the capt
 
 ## Previous reproduction at the requested b226 baseline
 
-The following evidence from the earlier QA run is retained unchanged. That run used commit `b2263442db36f11dcc468aaa94573299e4b59d26`, as initially requested before the linked issue baseline was checked. Issue #63 links the baseline used above (`3989aeee4662f9cf90ec2bdd759f77175584e570`); the two commits are not in the same ancestry chain.
+The following evidence from the earlier QA run is retained unchanged. That run used commit `b2263442db36f11dcc468aaa94573299e4b59d26`, as initially requested before the linked issue baseline was checked. Issue #63 links the baseline used above (`3989aeee4662f9cf90ec2bdd759f77175584e570`). The earlier b2263442 commit is an ancestor of 3989aeee and is five commits behind it.
 
 ## Environment and source
 
 - Baseline commit: `b2263442db36f11dcc468aaa94573299e4b59d26`
-- Baseline note: issue #63 currently links its “current baseline” to `3989aeee4662f9cf90ec2bdd759f77175584e570`. This reproduction uses `b2263442db36f11dcc468aaa94573299e4b59d26` as explicitly requested; the issue-linked commit is not an ancestor of this reproduction commit.
+- Baseline note: issue #63 links its “current baseline” to `3989aeee4662f9cf90ec2bdd759f77175584e570`. This earlier reproduction used `b2263442db36f11dcc468aaa94573299e4b59d26`, which is an ancestor five commits behind the issue-linked baseline.
 - Checkout used for the reproduction: `/private/tmp/sensor-v1-qa` (isolated clone, detached at the baseline commit)
 - OS: macOS 26.6.2 (Build 25G83)
 - Architecture: arm64
