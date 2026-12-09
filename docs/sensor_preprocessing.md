@@ -4,6 +4,8 @@
 
 ## Feature Contract and Units
 
+The [versioned sensor interface](contracts/sensor-v1.0.0.json) links these source headers to the pipeline order, training-only warning ranges, and released label map.
+
 | Raw CSV Column | Normalized Name | Unit | Data Type | Included in v1 |
 | --- | --- | --- | --- | --- |
 | `皮带速度m/s` | `belt_speed_mps` | `m/s` | `float` | Yes |

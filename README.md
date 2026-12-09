@@ -73,6 +73,8 @@ Use `data/processed/` for generated tables and split files and `checkpoints/` fo
 
 ## Predict an operating state
 
+The [sensor-v1.0.0 prediction contract](docs/contracts/sensor-v1.0.0.json) specifies the release's inputs, units, warnings, and output labels.
+
 Run these commands from the repository root with the Python 3.11 environment from Getting started activated. In PowerShell, you can also replace `python` with `.\.venv\Scripts\python.exe`.
 
 1. Download the team's [sensor-v1.joblib checkpoint](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/releases/download/sensor-v1.0.0/sensor-v1.joblib) into `checkpoints/`, or train it with the commands below. Only load trusted joblib files. The published file's SHA-256 is `09bcda75599b6d38a57159009b57123f3fc81fb45aad69583c56f79129564f3d`.
