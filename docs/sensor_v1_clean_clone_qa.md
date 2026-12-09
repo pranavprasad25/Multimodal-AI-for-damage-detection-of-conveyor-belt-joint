@@ -173,3 +173,88 @@ Both modes predicted `belt_break`.
   No uncommitted files from the original working tree were copied.
 - The first `./.venv/bin/python -m pip install -r requirements.txt` could not resolve `pypi.org`. That same command was repeated with approved network access and succeeded; no dependency versions were changed.
 - The first named-flag prediction process appeared stalled during the scikit-learn import and was interrupted. The import check `./.venv/bin/python -c 'import sklearn; print(sklearn.__version__)'` completed and reported `1.7.2`. The named-flag command shown above was repeated successfully, followed by the interactive prediction shown above. No code or environment changes were made in response.
+
+## Training reproduction (issue #64)
+
+This section extends the clean-clone record for [issue #64 — T16 (2/2), Reproduce preparation, training and evaluation from scratch](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/64). It used the same baseline, `3989aeee4662f9cf90ec2bdd759f77175584e570`, in `/private/tmp/sensor-v1-qa-3989`, with the Python 3.11.15 environment described above.
+
+### Source data and split
+
+The original linked Figshare CSV was saved outside the clone at `/private/tmp/SIH26000-datasets/sensor/coal-mine-conveyor/dataset.csv`. Its MD5 was `73e76d398eed7383bc34a7ca2f32b17b`, matching Figshare v1. No raw CSV was placed in the repository.
+
+Commands from the clone root:
+
+```bash
+./.venv/bin/python scripts/prepare_sensor_data.py --verify-checksum --seed 42 --test-size 0.2
+```
+
+Observed output:
+
+```text
+Prepared 150/150 rows (rejected: 0) from /private/tmp/SIH26000-datasets/sensor/coal-mine-conveyor/dataset.csv [md5=73e76d398eed7383bc34a7ca2f32b17b]
+Saved stratified split (seed=42, train=120, test=30, shared_row_ids=0) to /private/tmp/sensor-v1-qa-3989/data/processed
+```
+
+The split contains 24 training and 6 test rows per class. The default path on a fresh clone is `../SIH26008-datasets/sensor/coal-mine-conveyor/dataset.csv`. For a custom root such as the recorded `/private/tmp/SIH26000-datasets`, set `CONVEYOR_DATA_DIR` to that root before running the preparation command. The complete example below sets it explicitly.
+
+### Rebuilt model and fresh-reading prediction
+
+Training wrote to `checkpoints/sensor-v1-rebuilt.joblib`, leaving the official release at `checkpoints/sensor-v1.joblib` untouched.
+
+```bash
+./.venv/bin/python -m scripts.sensor_model train --data-dir data/processed --model checkpoints/sensor-v1-rebuilt.joblib
+```
+
+Observed training results:
+
+```text
+Saved checkpoints/sensor-v1-rebuilt.joblib (train=120, test=30)
+Random forest: correct=29, accuracy=0.9666666666666667, macro_f1=0.9664335664335665
+Majority class: correct=6, accuracy=0.2, macro_f1=0.06666666666666667
+```
+
+The rebuilt checkpoint SHA-256 is `edc4efc3206fb19d62e69553820caa0de64a324aedd2a472a034c2fd51bb5ee3`. The official release checkpoint SHA-256 remains `09bcda75599b6d38a57159009b57123f3fc81fb45aad69583c56f79129564f3d`.
+
+Manual inference against the rebuilt checkpoint used the same fresh readings as issue #63:
+
+```bash
+./.venv/bin/python -m scripts.sensor_model predict --model checkpoints/sensor-v1-rebuilt.joblib --belt-speed-mps 3.72 --motor-temp-c 57.4 --motor-current-a 248.6
+```
+
+Output: `Predicted operating state: belt_break`, matching the released checkpoint’s prediction from the first issue.
+
+### Frozen-holdout evaluation of the official release
+
+The evaluator was run against the official release asset (not the rebuilt checkpoint), and validated its SHA-256 before reporting results:
+
+```bash
+./.venv/bin/python -m scripts.evaluate_sensor --model checkpoints/sensor-v1.joblib --data-dir data/processed
+```
+
+It confirmed the source MD5, seed `42`, 120 training rows and 30 test rows. The split hashes were `train.csv`: `c5d7823ee97b568ea60a7e6fb0844c6d616bf3d4e2a7e41c3212cddf15f2adb1`; `test.csv`: `10ba53517c9aa18c6590523279fd7759df7a14cca6f5f3b4cd68bd1a06842050`.
+
+| Evaluated model | Correct | Accuracy | Macro F1 |
+| --- | ---: | ---: | ---: |
+| Official released Random Forest | 29/30 | 96.7% | 0.9664 |
+| Majority-class baseline | 6/30 | 20.0% | 0.0667 |
+
+There are no metric differences from [the existing sensor-v1 report](sensor_v1_evaluation.md): the official forest and the rebuild each scored 29/30 with macro F1 0.9664, and the majority baseline scored 6/30 with macro F1 0.0667. The official forest missed source row 32 (`misalignment` predicted as `normal`), while the majority baseline predicted `belt_break` for all rows. The rebuilt checkpoint remains a separate file and was not substituted for the official asset in the frozen-holdout evaluator.
+
+### Repeat the complete flow
+
+On another macOS or Linux machine, create a fresh Python 3.11 environment and install the pinned dependencies as recorded in the first section. From the repository root, set a local dataset root and run this sequence (replace the example path):
+
+```bash
+export CONVEYOR_DATA_DIR="/path/to/SIH26008-datasets"
+mkdir -p "$CONVEYOR_DATA_DIR/sensor/coal-mine-conveyor" checkpoints
+curl -fL https://ndownloader.figshare.com/files/35203396 -o "$CONVEYOR_DATA_DIR/sensor/coal-mine-conveyor/dataset.csv"
+md5 "$CONVEYOR_DATA_DIR/sensor/coal-mine-conveyor/dataset.csv"
+curl -fL https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/releases/download/sensor-v1.0.0/sensor-v1.joblib -o checkpoints/sensor-v1.joblib
+shasum -a 256 checkpoints/sensor-v1.joblib
+./.venv/bin/python scripts/prepare_sensor_data.py --verify-checksum --seed 42 --test-size 0.2
+./.venv/bin/python -m scripts.sensor_model train --data-dir data/processed --model checkpoints/sensor-v1-rebuilt.joblib
+./.venv/bin/python -m scripts.sensor_model predict --model checkpoints/sensor-v1-rebuilt.joblib --belt-speed-mps 3.72 --motor-temp-c 57.4 --motor-current-a 248.6
+./.venv/bin/python -m scripts.evaluate_sensor --model checkpoints/sensor-v1.joblib --data-dir data/processed
+```
+
+The MD5 and official checkpoint SHA-256 should match the values recorded above. On Linux, use `md5sum` in place of macOS `md5`. The generated split and both checkpoints stay in ignored local paths; neither the raw CSV nor rebuilt checkpoint is committed.

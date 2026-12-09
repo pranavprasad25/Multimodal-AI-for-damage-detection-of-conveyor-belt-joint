@@ -10,9 +10,6 @@ Each person can start their first issue from the current release and merged code
 | --- | --- | --- |
 | Mithun | [#59](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/59) Convert crack annotations | [#60](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/60) Verify sequence splits |
 | Rohit | [#61](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/61) Qualify vibration data | [#62](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/62) Benchmark vibration anomalies |
-| Pramit | [#63](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/63) Verify a clean installation | [#64](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/64) Reproduce training and evaluation |
-
-Pramit’s two issues share T16. Check off that item after both the released prediction path and the clean training run have been verified.
 
 ## Daily review
 
@@ -120,7 +117,7 @@ A teammate can train or load the saved sensor pipeline, enter fresh readings in 
   - **Work** For an accessible benchmark, document accelerometer units, sample rate, run IDs, and window features such as RMS and peak-to-peak. Fit a healthy threshold and Isolation Forest when suitable, and evaluate on separate runs.
   - **Done when** A report identifies the dataset and whether the anomaly model improved the benchmark. If a suitable raw file is unavailable, document the blocker without delaying the supervised CSV milestone.
 
-- [ ] **T16. Run the first sensor milestone from a clean clone** · [#63](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/63) · [#64](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/64)
+- [x] **T16. Run the first sensor milestone from a clean clone** · [#63](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/63) · [#64](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/64)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T11, T12, T13, T14
   - **Work** Write the exact commands for preparation, training, evaluation, and manual inference. Ask a teammate to execute the flow and record setup errors and the final outputs.
