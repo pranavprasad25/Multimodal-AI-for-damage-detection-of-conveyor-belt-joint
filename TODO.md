@@ -39,7 +39,7 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
   - **Work** Record the supplied-file status and inventory the Figshare CSV, BeltCrack, and separately identified supplementary options. Record source URL, version, usage terms, intended branch, and known access or size constraints for each source.
   - **Done when** The source manifest identifies which files can be shared and how teammates retrieve the others. The public implementation repo contains source documentation without restricted raw files.
 
-- [ ] **T03. Audit the original coal-mine conveyor CSV** · [#65](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/65)
+- [x] **T03. Audit the original coal-mine conveyor CSV** · [#65](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/65)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T02
   - **Work** Verify the expected 150 rows, headers, blanks, duplicates, label counts, units, and value ranges on the actual downloaded file. Record the missing vibration, timestamps, run identifiers, and splice-specific rupture outcomes.
