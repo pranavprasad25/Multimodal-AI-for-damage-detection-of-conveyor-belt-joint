@@ -120,7 +120,7 @@ A teammate can train or load the saved sensor pipeline, enter fresh readings in 
   - **Work** For an accessible benchmark, document accelerometer units, sample rate, run IDs, and window features such as RMS and peak-to-peak. Fit a healthy threshold and Isolation Forest when suitable, and evaluate on separate runs.
   - **Done when** A report identifies the dataset and whether the anomaly model improved the benchmark. If a suitable raw file is unavailable, document the blocker without delaying the supervised CSV milestone.
 
-- [ ] **T16. Run the first sensor milestone from a clean clone** · [#63](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/63) · [#64](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/64)
+- [x] **T16. Run the first sensor milestone from a clean clone** · [#63](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/63) · [#64](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/64)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T11, T12, T13, T14
   - **Work** Write the exact commands for preparation, training, evaluation, and manual inference. Ask a teammate to execute the flow and record setup errors and the final outputs.
