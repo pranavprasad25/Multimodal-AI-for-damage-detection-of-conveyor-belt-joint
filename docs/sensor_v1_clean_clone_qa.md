@@ -195,7 +195,7 @@ Prepared 150/150 rows (rejected: 0) from /private/tmp/SIH26000-datasets/sensor/c
 Saved stratified split (seed=42, train=120, test=30, shared_row_ids=0) to /private/tmp/sensor-v1-qa-3989/data/processed
 ```
 
-The split contains 24 training and 6 test rows per class. For another machine, keep the CSV outside the clone under `SIH26000-datasets/sensor/coal-mine-conveyor/dataset.csv` (or set `CONVEYOR_DATA_DIR` to the parent `SIH26000-datasets` directory), then run the preparation command from the repository root.
+The split contains 24 training and 6 test rows per class. The default path on a fresh clone is `../SIH26008-datasets/sensor/coal-mine-conveyor/dataset.csv`. For a custom root such as the recorded `/private/tmp/SIH26000-datasets`, set `CONVEYOR_DATA_DIR` to that root before running the preparation command. The complete example below sets it explicitly.
 
 ### Rebuilt model and fresh-reading prediction
 

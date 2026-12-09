@@ -10,9 +10,6 @@ Each person can start their first issue from the current release and merged code
 | --- | --- | --- |
 | Mithun | [#59](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/59) Convert crack annotations | [#60](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/60) Verify sequence splits |
 | Rohit | [#61](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/61) Qualify vibration data | [#62](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/62) Benchmark vibration anomalies |
-| Pramit | [#63](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/63) Verify a clean installation | [#64](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/64) Reproduce training and evaluation |
-
-Pramit’s two issues share T16. Check off that item after both the released prediction path and the clean training run have been verified.
 
 ## Daily review
 
