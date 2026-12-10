@@ -8,7 +8,7 @@ import pandas as pd
 import pytest
 
 from scripts.prepare_sensor_data import FEATURE_COLUMNS, FEATURE_UNITS, LABEL_MAP, TARGET_COLUMN
-from scripts.sensor_model import predict, train
+from scripts.sensor_model import predict, predict_evidence, train
 
 
 @pytest.fixture
@@ -40,7 +40,14 @@ def test_checkpoint_fits_only_train_and_reloads_without_split_files(prepared, tm
     for path in prepared.glob("*.csv"):
         path.unlink()
     fresh = dict(zip(FEATURE_COLUMNS, [2.4, 51.6, 201.3]))
-    assert predict(model, fresh) == pipeline.predict(pd.DataFrame([fresh]))[0]
+    example = pd.DataFrame([fresh])
+    assert predict(model, fresh) == pipeline.predict(example)[0]
+    evidence = predict_evidence(model, fresh)
+    assert evidence["kind"] == "operating_state"
+    assert evidence["state"] == predict(model, fresh)
+    assert evidence["probabilities"] == pytest.approx(
+        dict(zip(pipeline.classes_, pipeline.predict_proba(example)[0], strict=True))
+    )
 
 
 def test_stale_split_cannot_replace_checkpoint(prepared, tmp_path):
