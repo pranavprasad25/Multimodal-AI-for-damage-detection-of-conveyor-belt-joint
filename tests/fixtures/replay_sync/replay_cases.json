@@ -1,0 +1,159 @@
+[
+  {
+    "modality": "sensor",
+    "origin": "synthetic",
+    "dataset_id": "bench-sim-v1",
+    "run_id": "run-001",
+    "pass_id": "pass-001",
+    "joint_id": "joint-07",
+    "source_id": "sim-sensor-01",
+    "model_version": "sensor-v1.0.0",
+    "captured_at": "2026-01-01T12:00:04.000Z",
+    "clock_provenance": {
+      "clock_mode": "shared_clock",
+      "clock_domain": "sim-ntp-01",
+      "offset_ms": 0.0
+    },
+    "quality": "valid",
+    "evidence": {
+      "kind": "operating_state",
+      "state": "normal",
+      "probabilities": {
+        "normal": 0.92,
+        "slip": 0.03,
+        "misalignment": 0.02,
+        "high_temperature": 0.02,
+        "belt_break": 0.01
+      }
+    }
+  },
+  {
+    "modality": "vision",
+    "origin": "synthetic",
+    "dataset_id": "bench-sim-v1",
+    "run_id": "run-001",
+    "pass_id": "pass-001",
+    "joint_id": "joint-07",
+    "source_id": "sim-cam-01",
+    "model_version": "vision-fixture-v1",
+    "captured_at": "2026-01-01T12:00:04.120Z",
+    "clock_provenance": {
+      "clock_mode": "offset_corrected",
+      "clock_domain": "sim-ntp-01",
+      "offset_ms": -40.0
+    },
+    "quality": "valid",
+    "evidence": {
+      "detections": []
+    }
+  },
+  {
+    "modality": "sensor",
+    "origin": "synthetic",
+    "dataset_id": "bench-sim-v1",
+    "run_id": "run-001",
+    "pass_id": "pass-002",
+    "joint_id": "joint-08",
+    "source_id": "sim-sensor-01",
+    "model_version": "sensor-v1.0.0",
+    "captured_at": "2026-01-01T12:00:10.000Z",
+    "clock_provenance": {
+      "clock_mode": "shared_clock",
+      "clock_domain": "sim-ntp-01",
+      "offset_ms": 0.0
+    },
+    "quality": "valid",
+    "evidence": {
+      "kind": "vibration_anomaly",
+      "score": 0.85
+    }
+  },
+  {
+    "modality": "sensor",
+    "origin": "recorded",
+    "dataset_id": "coal-mine-csv",
+    "run_id": "mine-run-1",
+    "pass_id": "mine-pass-1",
+    "joint_id": null,
+    "source_id": "mine-plc-01",
+    "model_version": "sensor-v1.0.0",
+    "captured_at": "2026-01-01T12:05:00.000Z",
+    "clock_provenance": {
+      "clock_mode": "shared_clock",
+      "clock_domain": "mine-clock",
+      "offset_ms": 0.0
+    },
+    "quality": "valid",
+    "evidence": {
+      "kind": "operating_state",
+      "state": "slip"
+    }
+  },
+  {
+    "modality": "vision",
+    "origin": "recorded",
+    "dataset_id": "beltcrack-v1",
+    "run_id": "seq-14",
+    "pass_id": "frame-003",
+    "joint_id": null,
+    "source_id": "beltcrack-cam",
+    "model_version": "vision-fixture-v1",
+    "captured_at": "2026-01-01T12:05:00.015Z",
+    "clock_provenance": {
+      "clock_mode": "shared_clock",
+      "clock_domain": "lab-clock",
+      "offset_ms": 0.0
+    },
+    "quality": "valid",
+    "evidence": {
+      "detections": [
+        {
+          "label": "crack",
+          "confidence": 0.88,
+          "box": [0.1, 0.2, 0.3, 0.4]
+        }
+      ]
+    }
+  },
+  {
+    "modality": "sensor",
+    "origin": "synthetic",
+    "dataset_id": "bench-sim-v1",
+    "run_id": "run-002",
+    "pass_id": "pass-001",
+    "joint_id": "joint-09",
+    "source_id": "sim-sensor-01",
+    "model_version": "sensor-v1.0.0",
+    "captured_at": "2026-01-01T12:10:00.000Z",
+    "clock_provenance": {
+      "clock_mode": "shared_clock",
+      "clock_domain": "sim-ntp-01",
+      "offset_ms": 0.0
+    },
+    "quality": "valid",
+    "evidence": {
+      "kind": "operating_state",
+      "state": "normal"
+    }
+  },
+  {
+    "modality": "vision",
+    "origin": "synthetic",
+    "dataset_id": "bench-sim-v1",
+    "run_id": "run-002",
+    "pass_id": "pass-001",
+    "joint_id": "joint-09",
+    "source_id": "sim-cam-01",
+    "model_version": "vision-fixture-v1",
+    "captured_at": "2026-01-01T12:10:01.200Z",
+    "clock_provenance": {
+      "clock_mode": "shared_clock",
+      "clock_domain": "sim-ntp-01",
+      "offset_ms": 0.0
+    },
+    "quality": "valid",
+    "evidence": {
+      "detections": []
+    }
+  }
+]
