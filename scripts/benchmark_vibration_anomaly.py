@@ -72,7 +72,14 @@ def _load_signal(file_path: Path, value_column: int = 0) -> np.ndarray:
     """Load a numeric 1-D vibration channel from a CSV or whitespace text file."""
     if not file_path.exists() or not file_path.is_file():
         raise FileNotFoundError(f"Vibration run file not found: {file_path}")
-    df = pd.read_csv(file_path, sep=None, engine="python", header=None)
+    first_line = ""
+    with file_path.open("r", encoding="utf-8", errors="replace") as handle:
+        for line in handle:
+            if line.strip():
+                first_line = line
+                break
+    sep = "," if "," in first_line else (";" if ";" in first_line else r"\s+")
+    df = pd.read_csv(file_path, sep=sep, header=None)
     series = pd.to_numeric(df.iloc[:, value_column], errors="coerce").dropna()
     if series.empty:
         raise ValueError(f"No finite numeric samples found in {file_path}")
