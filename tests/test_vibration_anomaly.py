@@ -1,0 +1,75 @@
+"""Unit tests for scripts/benchmark_vibration_anomaly.py using synthetic fixtures."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from scripts.benchmark_vibration_anomaly import extract_window_features, main, run_benchmark
+
+
+def _write_synthetic_runs(base_dir: Path) -> Path:
+    rng = np.random.default_rng(42)
+    records = []
+    for idx in range(4):
+        sig = rng.normal(0.0, 0.2, size=2048)
+        fpath = base_dir / f"healthy_{idx}.csv"
+        np.savetxt(fpath, sig, fmt="%.6f")
+        records.append(
+            {
+                "run_id": f"run_h_{idx}",
+                "label": "healthy",
+                "sampling_hz": 12800,
+                "unit": "m/s^2",
+                "file_path": fpath.name,
+            }
+        )
+    for idx in range(2):
+        sig = rng.normal(0.0, 1.5, size=2048)
+        fpath = base_dir / f"faulty_{idx}.csv"
+        np.savetxt(fpath, sig, fmt="%.6f")
+        records.append(
+            {
+                "run_id": f"run_f_{idx}",
+                "label": "faulty_belt",
+                "sampling_hz": 12800,
+                "unit": "m/s^2",
+                "file_path": fpath.name,
+            }
+        )
+    manifest_path = base_dir / "manifest.csv"
+    pd.DataFrame(records).to_csv(manifest_path, index=False)
+    return manifest_path
+
+
+def test_extract_window_features_shape_and_values():
+    signal = np.ones(1536, dtype=np.float64) * 2.0
+    feats = extract_window_features(signal, window_samples=512, hop_samples=512)
+    assert len(feats) == 3
+    assert np.allclose(feats["rms"], 2.0)
+    assert np.allclose(feats["peak_to_peak"], 0.0)
+
+
+def test_run_benchmark_splits_by_run_and_detects_faults(tmp_path: Path):
+    manifest = _write_synthetic_runs(tmp_path)
+    report = run_benchmark(manifest, window_samples=512, hop_samples=512, seed=42)
+
+    assert report["run_split"]["shared_run_ids_count"] == 0
+    assert len(report["run_split"]["train_healthy_run_ids"]) == 2
+    assert len(report["run_split"]["test_healthy_run_ids"]) == 2
+    assert len(report["run_split"]["test_faulty_run_ids"]) == 2
+
+    thresh_res = report["results"]["healthy_rms_threshold"]
+    iso_res = report["results"]["isolation_forest"]
+    assert thresh_res["held_out_faulty_detection_rate"] == pytest.approx(1.0)
+    assert iso_res["held_out_faulty_detection_rate"] == pytest.approx(1.0)
+
+
+def test_missing_manifest_exits_nonzero(tmp_path: Path, capsys):
+    exit_code = main(["--manifest", str(tmp_path / "missing_manifest.csv")])
+    captured = capsys.readouterr()
+    assert exit_code == 1
+    assert "Vibration manifest not found" in captured.err
