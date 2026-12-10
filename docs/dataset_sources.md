@@ -87,5 +87,5 @@ See the [read-only source audit](sensor_source_audit.md) for the original header
 
 ## Dataset Separation Rules
 
-1. **Separate machines and experiments:** Never mix `sensor/coal-mine-conveyor/`, `vision/beltcrack/`, and `vision/cbcd-sample/` samples in the same folder or assume paired timestamps/joint IDs across them.
+1. **Separate machines and experiments:** Never mix `sensor/coal-mine-conveyor/`, `sensor/belt-drive-vibration/`, `sensor/vbl-va001/`, `vision/beltcrack/`, and `vision/cbcd-sample/` samples in the same folder or assume paired timestamps/joint IDs across them. For vibration benchmark qualification, see [vibration_dataset_qualification.md](vibration_dataset_qualification.md).
 2. **No raw data in Git:** Keep all raw files in `SIH26008-datasets/` outside the repository. Only commit scripts, tests, split manifests, and source documentation.
