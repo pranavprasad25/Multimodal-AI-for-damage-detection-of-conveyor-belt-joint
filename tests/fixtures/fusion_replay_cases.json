@@ -1,0 +1,160 @@
+{
+  "fixture_version": 2,
+  "origin": "synthetic",
+  "purpose": "T26 inspection logic coverage with hand-authored evidence payloads and fixed expected results.",
+  "time_origin": "2026-01-01T12:00:00Z",
+  "tolerance_ms": 250,
+  "max_age_seconds": 5,
+  "cases": [
+    {
+      "id": "normal",
+      "reason": "Both current branches indicate normal operation.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 1000,
+          "sensor": {"captured_at_ms": 1000, "evidence": {"kind": "operating_state", "state": "normal"}},
+          "vision": {"captured_at_ms": 1000, "evidence": {"detections": []}},
+          "expected": {"sync_status": "paired", "status": "no_alert", "data_status": "complete", "reasons": ["sensor_normal", "vision_no_crack_above_review_threshold"]}
+        }
+      ]
+    },
+    {
+      "id": "sensor_only_change",
+      "reason": "The strong sensor change independently warrants inspection even with a normal camera result.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 1000,
+          "sensor": {"captured_at_ms": 1000, "evidence": {"kind": "vibration_anomaly", "score": 0.91}},
+          "vision": {"captured_at_ms": 1000, "evidence": {"detections": []}},
+          "expected": {"sync_status": "paired", "status": "inspect", "data_status": "complete", "reasons": ["vibration_anomaly_high", "vision_no_crack_above_review_threshold"]}
+        }
+      ]
+    },
+    {
+      "id": "camera_only_damage",
+      "reason": "A high-confidence crack warrants priority inspection even with a normal sensor reading.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 1000,
+          "sensor": {"captured_at_ms": 1000, "evidence": {"kind": "operating_state", "state": "normal"}},
+          "vision": {"captured_at_ms": 1000, "evidence": {"detections": [{"label": "crack", "confidence": 0.91, "box": [0.1, 0.2, 0.3, 0.4]}]}},
+          "expected": {"sync_status": "paired", "status": "priority_inspection", "data_status": "complete", "reasons": ["sensor_normal", "vision_crack_high_confidence"]}
+        }
+      ]
+    },
+    {
+      "id": "weak_signals",
+      "reason": "A low-confidence sensor warning and a review-level crack both warrant review.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 1000,
+          "sensor": {"captured_at_ms": 1000, "evidence": {"kind": "operating_state", "state": "slip"}},
+          "vision": {"captured_at_ms": 1000, "evidence": {"detections": [{"label": "crack", "confidence": 0.62, "box": [0.1, 0.2, 0.3, 0.4]}]}},
+          "expected": {"sync_status": "paired", "status": "review", "data_status": "complete", "reasons": ["sensor_slip_confidence_below_threshold_or_unknown", "vision_crack_review_confidence"]}
+        }
+      ]
+    },
+    {
+      "id": "conflicting_signals",
+      "reason": "An inspect-level sensor anomaly and a review-level crack in the same matched pass escalate to priority inspection.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 1000,
+          "sensor": {"captured_at_ms": 1000, "evidence": {"kind": "vibration_anomaly", "score": 0.91}},
+          "vision": {"captured_at_ms": 1000, "evidence": {"detections": [{"label": "crack", "confidence": 0.62, "box": [0.1, 0.2, 0.3, 0.4]}]}},
+          "expected": {"sync_status": "paired", "status": "priority_inspection", "data_status": "complete", "reasons": ["vibration_anomaly_high", "vision_crack_review_confidence", "sensor_and_vision_concern_in_same_pass"]}
+        }
+      ]
+    },
+    {
+      "id": "repeated_sensor_warnings",
+      "reason": "The second inspect-level anomaly escalates to priority inspection because the preceding pass for the same joint has the same fresh sensor warning.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 1000,
+          "sensor": {"captured_at_ms": 1000, "evidence": {"kind": "vibration_anomaly", "score": 0.91}},
+          "vision": {"captured_at_ms": 1000, "evidence": {"detections": []}},
+          "expected": {"sync_status": "paired", "status": "inspect", "data_status": "complete", "reasons": ["vibration_anomaly_high", "vision_no_crack_above_review_threshold"]}
+        },
+        {
+          "pass_id": "p2",
+          "evaluate_at_ms": 2000,
+          "sensor": {"captured_at_ms": 2000, "evidence": {"kind": "vibration_anomaly", "score": 0.91}},
+          "vision": {"captured_at_ms": 2000, "evidence": {"detections": []}},
+          "expected": {"sync_status": "paired", "status": "priority_inspection", "data_status": "complete", "reasons": ["vibration_anomaly_high", "vision_no_crack_above_review_threshold", "sensor_warning_repeated"], "previous_sensor_pass": "p1"}
+        }
+      ]
+    },
+    {
+      "id": "stale_camera_with_current_sensor_warning",
+      "reason": "The captures are close enough to pair, but only the sensor is fresh at evaluation time. Its warning still warrants inspection.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 10000,
+          "sensor": {"captured_at_ms": 5100, "evidence": {"kind": "vibration_anomaly", "score": 0.91}},
+          "vision": {"captured_at_ms": 4900, "evidence": {"detections": [{"label": "crack", "confidence": 0.91, "box": [0.1, 0.2, 0.3, 0.4]}]}},
+          "expected": {"sync_status": "paired", "status": "inspect", "data_status": "degraded", "reasons": ["vibration_anomaly_high", "vision_stale"], "stale_branch": "vision"}
+        }
+      ]
+    },
+    {
+      "id": "stale_sensor_with_current_healthy_camera",
+      "reason": "The captures pair, but the sensor is too old to trigger inspection. The fresh camera has no crack detection.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 10000,
+          "sensor": {"captured_at_ms": 4900, "evidence": {"kind": "vibration_anomaly", "score": 0.91}},
+          "vision": {"captured_at_ms": 5100, "evidence": {"detections": []}},
+          "expected": {"sync_status": "paired", "status": "no_alert", "data_status": "degraded", "reasons": ["sensor_stale", "vision_no_crack_above_review_threshold"], "stale_branch": "sensor"}
+        }
+      ]
+    },
+    {
+      "id": "missing_camera_with_sensor_warning",
+      "reason": "A missing frame leaves the camera unavailable. The current sensor warning and its evidence are retained.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 1000,
+          "sensor": {"captured_at_ms": 1000, "evidence": {"kind": "vibration_anomaly", "score": 0.91}},
+          "vision": null,
+          "expected": {"sync_status": "unmatched_sensor_only", "status": "inspect", "data_status": "degraded", "reasons": ["vibration_anomaly_high", "vision_missing"]}
+        }
+      ]
+    },
+    {
+      "id": "missing_sensor_with_camera_damage",
+      "reason": "A missing sensor leaves the data degraded. The high-confidence crack still warrants priority inspection and its full detection is retained.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 1000,
+          "sensor": null,
+          "vision": {"captured_at_ms": 1000, "evidence": {"detections": [{"label": "crack", "confidence": 0.91, "box": [0.1, 0.2, 0.3, 0.4]}]}},
+          "expected": {"sync_status": "unmatched_vision_only", "status": "priority_inspection", "data_status": "degraded", "reasons": ["sensor_missing", "vision_crack_high_confidence"]}
+        }
+      ]
+    },
+    {
+      "id": "both_branches_missing",
+      "reason": "Neither branch can support an inspection decision or a healthy assessment.",
+      "passes": [
+        {
+          "pass_id": "p1",
+          "evaluate_at_ms": 1000,
+          "sensor": null,
+          "vision": null,
+          "expected": {"sync_status": null, "status": "insufficient_data", "data_status": "unavailable", "reasons": ["sensor_missing", "vision_missing"]}
+        }
+      ]
+    }
+  ]
+}
