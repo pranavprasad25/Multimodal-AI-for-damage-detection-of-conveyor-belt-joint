@@ -11,7 +11,7 @@ Draft for [issue #76](https://github.com/pranavprasad25/Multimodal-AI-for-damage
 
 ## Evidence to capture and freeze
 
-The names below describe required information. Map them to the final T23/T24 records and the outputs from [T21](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/82) and [T25](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/83) before the first real evaluation.
+Use the shipped [T21 vision report](vision_evaluation.md), [T24 replay contract](replay_sync_contract.md), and [T25 inspection contract](inspection_fusion.md). Keep the evaluation manifest, reference labels, and timing trace alongside those artifacts.
 
 | Record | Required evidence |
 | --- | --- |
@@ -20,7 +20,21 @@ The names below describe required information. Map them to the final T23/T24 rec
 | Sensor and video records | Device IDs, source times, logger arrival times, sequence numbers, sensor channels and units, image/frame references, and reference markers or encoder events. Record clock offsets and drift, alignment residuals, dropped or stale inputs, and applicable quality flags. Link only observations from the same run and reference pass within the frozen synchronization tolerance. |
 | Replay configuration and trace | Capture the code revision, model and config IDs/hashes, arm, runtime/hardware, replay pacing, decision pass or window anchor, availability and quality for both inputs, evidence IDs, alert or degraded status, reported joint or unknown, and alert transition and emission times. Keep ground-truth fields out of model input. |
 
+### Shipped field mapping
+
+| Source | Fields used in the paired evaluation |
+| --- | --- |
+| T21 vision evaluation report | Freeze `dataset_version`, `checkpoint_sha256`, `class_name`, `test_sequences`, `test_image_count`, `conf_threshold`, and `iou_threshold` with the report reference. `class_name` is `crack`. The report's `metrics` describe offline detection on BeltCrack. Paired evaluation instead consumes per-pass `vision.evidence.detections` with `label`, `confidence`, and normalized `box`. Record the runtime detector configuration separately from the T21 report settings. |
+| T24 source records and replay output | Join for scoring with `origin`, `dataset_id`, `run_id`, and `pass_id`. Retain input `modality`, `source_id`, `model_version`, `captured_at`, `clock_provenance`, `quality`, and `evidence`. In `events[]`, `dataset_id` moves to `sync.dataset_id`. Preserve `sync.status`, `sync.delta_ms` when present, `sync.tolerance_ms`, `sync.clock_domain`, and the separate `rejected[]` records. An unmatched event has one `null` branch. Reconcile all expected reference passes against the replay output so a rejected or absent record cannot silently remove a pass from scoring. |
+| T25 inspection result | Store `schema_version`, `policy_version`, `max_age_seconds`, `evaluated_at`, `status`, `data_status`, `reasons`, `previous_sensor`, and each branch's `availability`, `status`, `reason`, and `reading`. Carry `sync.dataset_id` from T24 in the evaluation trace because T25 does not echo it. The output `joint_id` echoes the input. Only give the model a runtime joint ID if it is causally available to that arm, and keep the independent true joint in the labels. If the output ID comes from a shared runtime marker, describe the result as joint attribution using that marker. |
+
+Replay uses `clock_provenance.offset_ms` to compare capture times but preserves the uncorrected `captured_at` in the emitted branch. For T25 freshness checks, pass a copy with each branch's `captured_at` aligned to the same clock as `evaluated_at` using the source record offset. Keep the originals in the trace and apply the correction once. Use the same clock when supplying the immediately preceding observation for T25 persistence, with the same run and joint and the evidence checks specified by T25.
+
+Use `status` of `inspect` or `priority_inspection` as the draft alert threshold, and freeze any change before scoring. Track per-branch `availability` for each arm and record deliberate masking separately from input loss. Under the single-branch arms, `data_status: degraded` is expected when their enabled branch is available. If there is no event or no evaluable evidence on a reference pass, retain a trace row as an abstention. T25 can return `insufficient_data` when no branch is usable. Store episode transitions separately because the T25 result describes a single observation. For the draft counting policy, a transition from below threshold to either alert status opens an episode. Rearm at the next below-threshold evaluated result. An abstention emits no alert and leaves the episode state unchanged. Reset at the start of each run.
+
 Use seconds on one run-relative reference clock for evaluation and retain the raw device timestamps. To measure latency, record when the decision was scheduled to begin and when the alert reached the evaluation output boundary on the same monotonic runtime clock. The scheduled start corresponds to the reference pass becoming eligible for processing, even if an enabled modality is missing. Hold hardware, pacing, output boundary, and warm-up policy constant across arms. To measure lead time, map actual alert emission onto the run clock using a real-time-paced replay or bench trace with documented clock mapping. If that mapping is unavailable, report lead time as unavailable.
+
+Capture scheduled decision start, actual alert emission, and the independent bench endpoint in the evaluation trace and labels. T25's `evaluated_at` is the reference time used for evidence freshness. It cannot substitute for measured emission or latency logging.
 
 ## Scoring rules
 
@@ -66,4 +80,4 @@ Runs A and B each contribute 3,600 scorable seconds and contain one target event
 
 ## Before reporting bench performance
 
-Use T21 to record the locked vision checkpoint, class mapping, and evaluation references. Use T25 to map the final inspection levels, rearm behavior, evidence fields, and degraded states. Confirm both mappings against the T24 replay records. Attach the T38 paired-run manifest and independent labels, and retain the T39 traces and per-run counts. Until those artifacts exist, the paired comparison remains pending.
+Record the actual locked vision checkpoint and T21 report once the real unseen-sequence evaluation is available. Before scoring, freeze the alert policy and attach the T38 paired-run manifest and independent labels. Retain the T39 traces and per-run counts. Until those artifacts exist, the paired comparison remains pending.
