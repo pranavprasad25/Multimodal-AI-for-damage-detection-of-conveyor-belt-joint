@@ -1,0 +1,97 @@
+{
+  "fixture_version": 1,
+  "origin": "synthetic",
+  "purpose": "T26 draft scenarios for inspection logic coverage. All observations are authored labels; no recordings or model outputs are used.",
+  "contract_status": "Provisional. Map run/pass and timing fields to T24 (#80), then assert decisions, availability, retained evidence and reasons against T25 (#83).",
+  "cases": [
+    {
+      "id": "normal",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 1000, "sensor": {"at_ms": 1000, "signal": "normal"}, "vision": {"at_ms": 1000, "signal": "normal"}}
+      ],
+      "expected": {"decision": "no_inspection", "availability": "complete", "retained_evidence": []},
+      "reason": "Both current branches indicate normal operation."
+    },
+    {
+      "id": "sensor_only_change",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 1000, "sensor": {"at_ms": 1000, "signal": "strong"}, "vision": {"at_ms": 1000, "signal": "normal"}}
+      ],
+      "expected": {"decision": "inspect", "availability": "complete", "retained_evidence": ["p1:sensor"]},
+      "reason": "The strong sensor change independently warrants inspection even with a normal camera result."
+    },
+    {
+      "id": "camera_only_damage",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 1000, "sensor": {"at_ms": 1000, "signal": "normal"}, "vision": {"at_ms": 1000, "signal": "strong"}}
+      ],
+      "expected": {"decision": "inspect", "availability": "complete", "retained_evidence": ["p1:vision"]},
+      "reason": "The camera indicates visible damage even though the sensor result is normal."
+    },
+    {
+      "id": "weak_signals",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 1000, "sensor": {"at_ms": 1000, "signal": "weak"}, "vision": {"at_ms": 1000, "signal": "weak"}}
+      ],
+      "expected": {"decision": "monitor", "availability": "complete", "retained_evidence": ["p1:sensor", "p1:vision"]},
+      "reason": "Retain both weak indications for monitoring. A single weak pass has no persistence evidence."
+    },
+    {
+      "id": "conflicting_signals",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 1000, "sensor": {"at_ms": 1000, "signal": "strong"}, "vision": {"at_ms": 1000, "signal": "weak"}}
+      ],
+      "expected": {"decision": "inspect", "availability": "complete", "retained_evidence": ["p1:sensor", "p1:vision"]},
+      "reason": "The branches disagree on severity. The weak camera indication does not cancel the strong sensor warning."
+    },
+    {
+      "id": "repeated_sensor_warnings",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 1000, "sensor": {"at_ms": 1000, "signal": "weak"}, "vision": {"at_ms": 1000, "signal": "normal"}},
+        {"pass_id": "p2", "at_ms": 2000, "sensor": {"at_ms": 2000, "signal": "weak"}, "vision": {"at_ms": 2000, "signal": "normal"}}
+      ],
+      "expected": {"decision": "inspect", "availability": "complete", "retained_evidence": ["p1:sensor", "p2:sensor"]},
+      "reason": "This draft treats consecutive warnings in the same run as persistent. Confirm the required repeat count and interval with T25."
+    },
+    {
+      "id": "stale_camera_with_current_sensor_warning",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 10000, "sensor": {"at_ms": 10000, "signal": "strong"}, "vision": {"at_ms": 1000, "signal": "strong", "quality": "stale"}}
+      ],
+      "expected": {"decision": "inspect", "availability": "degraded", "retained_evidence": ["p1:sensor"]},
+      "reason": "The camera is stale. Current sensor evidence still warrants inspection."
+    },
+    {
+      "id": "stale_sensor_with_current_healthy_camera",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 10000, "sensor": {"at_ms": 1000, "signal": "strong", "quality": "stale"}, "vision": {"at_ms": 10000, "signal": "normal"}}
+      ],
+      "expected": {"decision": "no_inspection", "availability": "degraded", "retained_evidence": []},
+      "reason": "The old sensor warning cannot trigger a current inspection. The camera is available and indicates normal operation."
+    },
+    {
+      "id": "missing_camera_with_sensor_warning",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 1000, "sensor": {"at_ms": 1000, "signal": "strong"}, "vision": null}
+      ],
+      "expected": {"decision": "inspect", "availability": "degraded", "retained_evidence": ["p1:sensor"]},
+      "reason": "A missing frame leaves the camera unavailable. The current sensor warning and its evidence are retained."
+    },
+    {
+      "id": "missing_sensor_with_camera_damage",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 1000, "sensor": null, "vision": {"at_ms": 1000, "signal": "strong"}}
+      ],
+      "expected": {"decision": "inspect", "availability": "degraded", "retained_evidence": ["p1:vision"]},
+      "reason": "The sensor is unavailable. The current camera damage indication and its evidence are retained."
+    },
+    {
+      "id": "both_branches_missing",
+      "passes": [
+        {"pass_id": "p1", "at_ms": 1000, "sensor": null, "vision": null}
+      ],
+      "expected": {"decision": "insufficient_evidence", "availability": "degraded", "retained_evidence": []},
+      "reason": "Neither branch can support an inspection decision or a healthy assessment."
+    }
+  ]
+}
