@@ -43,10 +43,14 @@ def _vision_rule(evidence: dict) -> tuple[str, str]:
     return "no_alert", "vision_no_crack_above_review_threshold"
 
 
+def _effective_capture_time(branch: dict) -> datetime:
+    return parse_capture_time(branch.get("aligned_at", branch["captured_at"]))
+
+
 def _branch_result(branch: dict | None, rule, as_of: datetime, max_age: timedelta) -> dict:
     availability = "missing"
     if branch is not None:
-        age = as_of - parse_capture_time(branch["captured_at"])
+        age = as_of - _effective_capture_time(branch)
         if age < timedelta():
             availability = "future"
         elif age > max_age:
@@ -79,8 +83,8 @@ def _sensor_warning_repeated(
     return (
         earlier_reading["source_id"] == current_reading["source_id"]
         and earlier_reading["model_version"] == current_reading["model_version"]
-        and parse_capture_time(earlier_reading["captured_at"])
-        < parse_capture_time(current_reading["captured_at"])
+        and _effective_capture_time(earlier_reading)
+        < _effective_capture_time(current_reading)
     )
 
 

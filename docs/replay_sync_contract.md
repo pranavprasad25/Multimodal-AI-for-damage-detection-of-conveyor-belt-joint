@@ -21,6 +21,8 @@ Each candidate record in the input JSON array represents one branch observation:
 | `quality` | Yes | `"valid"`, `"unknown"`, or `"invalid"`. |
 | `evidence` | When valid | T23 branch evidence payload (`operating_state`, `vibration_anomaly`, or `detections`). |
 
+A record may also supply a non-empty evidence reference using the field evidence_ref.
+
 ## Synchronization & Rejection Rules
 
 Aligned capture time is computed as `captured_at + offset_ms`. Two records are paired **only** when:
@@ -34,6 +36,8 @@ Accidental or invalid joins are rejected and logged in `rejected[]` with explici
 ## Output Consumed by Fusion Rules
 
 Each emitted item in `events[]` follows the T23/T25 event structure (`schema_version`, `origin`, `run_id`, `joint_id`, `pass_id`, `sensor`, `vision`) plus `sync` metadata (`dataset_id`, `status`, `delta_ms`, `tolerance_ms`, `clock_domain`).
+
+Branch payloads retain the original and aligned capture times, clock provenance, and any evidence reference for offline replay.
 
 ## Fixture & Verification
 
