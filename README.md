@@ -115,6 +115,10 @@ Both models used the same 120 training rows and 30 stratified test rows, with si
 
 Use the [evidence contract and inspection guide](docs/inspection_fusion.md) to run the rules on a synthetic or recorded evidence event. The guide includes a fixture and explains how the output handles missing and stale inputs.
 
+## Replay and save inspection events
+
+Use the [offline replay guide](docs/inspection_replay.md) to combine saved sensor and camera results, inspect decisions, and store ordered events locally.
+
 ## Fresh-clone smoke check
 
 Clone the branch or revision containing this guide into a new directory, then follow the setup commands above in that clone. The expected result is `No broken requirements found.` from pip and a version line for each library from the setup check. Optionally place the original CSV locally and run `--check-data` to verify the dataset separately. The [smoke-check record](docs/setup-smoke-check.md) lists the commands verified and the checks waiting on teammate scripts.
