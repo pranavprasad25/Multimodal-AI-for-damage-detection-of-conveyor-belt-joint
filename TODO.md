@@ -193,6 +193,7 @@ The team can replay both branches through documented fusion rules and verify beh
 
 - [ ] **T27. Write the real-data evaluation protocol for fusion**
   - **Planned owner** Pramit (`pramitm1910-droid`)
+  - **Draft** [Paired fusion evaluation protocol](docs/paired_fusion_evaluation_protocol.md) · [#76](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/76)
   - **Dependencies** T21, T25
   - **Work** Define sensor-only, vision-only, and fused runs over the same future synchronized test recordings. Specify event recall, false alerts per hour, correct joint identification, and lead time to a predefined bench endpoint.
   - **Done when** The protocol defines holdout units and metrics before hardware recordings are collected. The tracker identifies the paired-data evidence needed before claiming that fusion improves results.

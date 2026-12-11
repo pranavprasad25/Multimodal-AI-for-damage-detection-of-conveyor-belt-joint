@@ -1,0 +1,69 @@
+# Paired fusion evaluation protocol (T27)
+
+Draft for [issue #76](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/76). The comparison measures inspection alerts on synchronized bench runs. Paired performance and any improvement from fusion are pending real paired recordings. The [sensor CSV evaluation](sensor_v1_evaluation.md) and [BeltCrack sequence splits](vision_splits.md) provide separate branch evidence. They have no shared joint-pass history and cannot supply the paired holdout. The example below is synthetic and should be used to check the counting rules.
+
+## Shared holdout
+
+- Assign whole acquisition runs to training/calibration, development, or holdout before tuning. A run is a continuous capture under one recorded setup. Keep adjacent frames, overlapping sensor windows, and every repeat pass in that run together because they share physical conditions and time history. Group runs into a single split when they share a specimen, an uninterrupted recording session, or another source of near-duplicate evidence. Record the grouping and exclusions in a frozen manifest. If a single rig is used throughout, limit conclusions to that rig and the tested conditions.
+- Include independently labeled healthy operating time and lab-approved known-condition events. Cover the intended speed/load settings, supported joint conditions, and observable input loss. Record what is missing and why. Keep unknown ground truth distinct from healthy time and mark planned fault proxies explicitly.
+- Freeze the holdout IDs, annotations, split groups, scoring windows, synchronization tolerances, quality gates, alert thresholds, persistence/rearm rules, checkpoints, and replay settings before scoring. Use development runs for those choices. Keep the holdout untouched when selecting models and rules.
+- Replay the same held-out runs in order for sensor-only, vision-only, and fusion. Use the same checkpoints and preprocessing for each branch wherever it is enabled. Give each arm the same causal joint-pass and timing metadata available at runtime. Mask the unused modality for each single-branch arm and preserve actual input loss in every enabled stream. Freeze and document each arm's alert policy and reset its state at each run boundary. Keep all three arms on the same event and operating-time denominators.
+
+## Evidence to capture and freeze
+
+The names below describe required information. Map them to the final T23/T24 records and the outputs from [T21](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/82) and [T25](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/83) before the first real evaluation.
+
+| Record | Required evidence |
+| --- | --- |
+| Run manifest | Run ID, split and group IDs, rig and specimen IDs, setup and speed/load, capture and label versions, source paths and hashes, and real or synthetic provenance. Include the approved operating intervals, downtime, and intervals with unknown ground truth or unusable reference timing. |
+| Pass reference and labels | Independently observed pass IDs, pass times and known joint IDs. For each target inspection event, retain an event ID, run ID, eligible reference pass IDs, acceptance window, true joint or unknown, and label evidence. Record an independently observed bench endpoint and its timestamp when defined. Multiple observations of the same episode share one event ID. Keep label adjudication and changes versioned. |
+| Sensor and video records | Device IDs, source times, logger arrival times, sequence numbers, sensor channels and units, image/frame references, and reference markers or encoder events. Record clock offsets and drift, alignment residuals, dropped or stale inputs, and applicable quality flags. Link only observations from the same run and reference pass within the frozen synchronization tolerance. |
+| Replay configuration and trace | Capture the code revision, model and config IDs/hashes, arm, runtime/hardware, replay pacing, decision pass or window anchor, availability and quality for both inputs, evidence IDs, alert or degraded status, reported joint or unknown, and alert transition and emission times. Keep ground-truth fields out of model input. |
+
+Use seconds on one run-relative reference clock for evaluation and retain the raw device timestamps. To measure latency, record when the decision was scheduled to begin and when the alert reached the evaluation output boundary on the same monotonic runtime clock. The scheduled start corresponds to the reference pass becoming eligible for processing, even if an enabled modality is missing. Hold hardware, pacing, output boundary, and warm-up policy constant across arms. To measure lead time, map actual alert emission onto the run clock using a real-time-paced replay or bench trace with documented clock mapping. If that mapping is unavailable, report lead time as unavailable.
+
+## Scoring rules
+
+1. Build shared scorable operating intervals from approved running time with known ground truth and valid reference timing. Use half-open intervals `[start, end)` and sum their union per run. Exclude stops and unscorable intervals for every arm, and log their duration and excluded events. Keep scorable time during missing, stale, invalid, or deliberately masked model inputs. Those cases still have independent ground truth. Label the available, degraded, or abstained state for each arm and report counts for those cases.
+2. Before examining model outputs, define what warrants an inspection alert, which reference passes are eligible for each event, and its half-open alert window. An early alert can match only if its pass and emission time fall in that event's frozen window. Resolve ambiguous overlapping labels before freezing the manifest so each eligible pass and alert time combination can match at most one event. Exclude events whose full acceptance window cannot be scored and report why. An unknown true joint can still have a known event and reference pass. An optional endpoint marks a predefined, independently observed bench condition, such as a recorded inspection criterion.
+3. Count the start of each emitted inspection alert episode. Use the frozen persistence and rearm policy to collapse repeated reports while the alert stays active. A degraded-data or abstain message alone contributes no alert. Score episode starts in scorable operating time, ordered by emission time and then stable alert ID. Match the first eligible start to each event using run, independent decision-pass anchor, and the acceptance window. The predicted joint ID is evaluated separately. Any remaining start in scorable time counts as a false alert, including a rearmed duplicate, an unlinked alert, or a late alert outside the frozen window. List unmatched starts by reason and count alerts outside scorable time separately.
+
+| Metric | Computation for each arm |
+| --- | --- |
+| Event recall | Matched events ÷ all scorable target events. An eligible event with no alert is a miss, including when an arm abstains or has missing input. Count each event once. |
+| False alerts per operating hour | Unmatched alert starts in scorable operating time ÷ (scorable operating seconds ÷ 3,600). Include all scorable operating time, including time during target events. |
+| Correct joint identification | Matched events whose first matched alert reports the true joint ÷ all scorable events with a known true joint. A missed event, wrong joint, or missing predicted joint contributes zero. Also report correct joints ÷ matched events with a known true joint to show localization among detections. |
+| Alert latency | For each matched event, subtract the matched alert's scheduled decision start from its emission time on the runtime clock. Report median, sample count, and fraction of scorable target events with a valid measurement. Keep misses and alerts with missing or invalid timing out of the latency distribution and count them separately. |
+| Lead time | For each matched event with a predefined observed endpoint and valid shared timing, subtract first matched alert emission from endpoint time on the run clock. Positive values are early, zero is at the endpoint, and negative values are late when the acceptance window allows them. Report signed median, count with measured lead time ÷ all scorable events with an observed endpoint, and early alerts ÷ that same denominator. Report misses and unavailable timing separately. |
+
+Report zero-denominator metrics as `N/A` with the underlying counts. Publish per-run and pooled counts, input availability by arm and condition, and paired differences for fusion versus each baseline. Compare differences for the same events and runs. If there are enough independent groups for uncertainty intervals, resample whole groups together across all arms. Report the individual run results and sample sizes when there are too few groups for a useful interval.
+
+## Worked synthetic example
+
+Runs A and B each contribute 3,600 scorable seconds and contain one target event. The two events have known joints and observed endpoints. All times in this example are seconds relative to the named run. At B's target pass the camera is missing and the sensor is available. The example uses one observation per pass and contains no other alert starts.
+
+| Event | Run and eligible pass | Window | True joint | Endpoint |
+| --- | --- | --- | --- | ---: |
+| E1 | A / P1 | `[100, 110)` | J1 | 108 |
+| E2 | B / P2 | `[200, 210)` | J2 | 208 |
+
+| Arm | Run and decision pass | Decision start | Alert emission | Reported joint | Outcome |
+| --- | --- | ---: | ---: | --- | --- |
+| Sensor-only | A / P1 | 101 | 103 | J9 | Matches E1 with wrong joint |
+| Sensor-only | B / P3 | 299 | 300 | J2 | False alert during healthy operation |
+| Vision-only | A / P1 | 101 | 104 | J1 | Matches E1 |
+| Vision-only | B / P2 | 205 | — | — | Abstains. E2 is missed. |
+| Fusion | A / P1 | 101 | 102 | J1 | Matches E1 |
+| Fusion | B / P2 | 205 | 209 | Unknown | Matches E2 through sensor evidence in degraded mode |
+
+| Metric | Sensor-only | Vision-only | Fusion |
+| --- | --- | --- | --- |
+| Recall | 1/2 | 1/2 | 2/2 |
+| False alerts per operating hour | 1/2 h = 0.5/h | 0/2 h = 0/h | 0/2 h = 0/h |
+| Correct joint identification | 0/2 overall, 0/1 among matches | 1/2 overall, 1/1 among matches | 1/2 overall, 1/2 among matches |
+| Alert latency | 2 s median, 1/2 measured | 3 s median, 1/2 measured | 2.5 s median from 1 s and 4 s, 2/2 measured |
+| Lead time | +5 s median, 1/2 measured, 1/2 early | +4 s median, 1/2 measured, 1/2 early | +2.5 s median from +6 s and −1 s, 2/2 measured, 1/2 early |
+
+## Before reporting bench performance
+
+Use T21 to record the locked vision checkpoint, class mapping, and evaluation references. Use T25 to map the final inspection levels, rearm behavior, evidence fields, and degraded states. Confirm both mappings against the T24 replay records. Attach the T38 paired-run manifest and independent labels, and retain the T39 traces and per-run counts. Until those artifacts exist, the paired comparison remains pending.
