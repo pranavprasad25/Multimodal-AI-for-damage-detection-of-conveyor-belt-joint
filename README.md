@@ -111,6 +111,10 @@ Run `python -m scripts.evaluate_sensor` with the released checkpoint and prepare
 
 Both models used the same 120 training rows and 30 stratified test rows, with six test examples per class. The source has no timestamps, run IDs, or labeled lead-up to splice rupture. This result measures classification of the recorded operating states. Early warning and transfer to a new belt remain unvalidated. See the [input and split specification](docs/sensor_preprocessing.md) and [Kejun Shen's source CSV, Figshare v1](https://doi.org/10.6084/m9.figshare.19804159.v1).
 
+## Inspect a saved evidence event
+
+Use the [evidence contract and inspection guide](docs/inspection_fusion.md) to run the rules on a synthetic or recorded evidence event. The guide includes a fixture and explains how the output handles missing and stale inputs.
+
 ## Fresh-clone smoke check
 
 Clone the branch or revision containing this guide into a new directory, then follow the setup commands above in that clone. The expected result is `No broken requirements found.` from pip and a version line for each library from the setup check. Optionally place the original CSV locally and run `--check-data` to verify the dataset separately. The [smoke-check record](docs/setup-smoke-check.md) lists the commands verified and the checks waiting on teammate scripts.

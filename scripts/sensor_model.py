@@ -105,7 +105,7 @@ def train(directory, destination):
     return metadata
 
 
-def predict(model_path, supplied):
+def _prediction_input(model_path, supplied):
     bundle = joblib.load(model_path)
     metadata = bundle["metadata"]
     if metadata["format_version"] != 1:
@@ -133,7 +133,27 @@ def predict(model_path, supplied):
             print(f"Warning: {prompt} is outside the training range "
                   f"[{feature['min']:g}, {feature['max']:g}].", file=sys.stderr)
         readings[name] = value
-    return bundle["pipeline"].predict(pd.DataFrame([readings]))[0]
+    return bundle["pipeline"], pd.DataFrame([readings])
+
+
+def predict(model_path, supplied):
+    pipeline, readings = _prediction_input(model_path, supplied)
+    return pipeline.predict(readings)[0]
+
+
+def predict_evidence(model_path, supplied):
+    """Return v1 operating-state evidence without changing the manual CLI output."""
+    pipeline, readings = _prediction_input(model_path, supplied)
+    return {
+        "kind": "operating_state",
+        "state": str(pipeline.predict(readings)[0]),
+        "probabilities": {
+            str(label): float(probability)
+            for label, probability in zip(
+                pipeline.classes_, pipeline.predict_proba(readings)[0], strict=True
+            )
+        },
+    }
 
 
 def main(argv=None):

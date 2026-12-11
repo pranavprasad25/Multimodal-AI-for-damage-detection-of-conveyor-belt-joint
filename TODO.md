@@ -4,12 +4,14 @@ This checklist tracks all 40 SIH26008 project tasks. Each `T` number identifies 
 
 ## Current assignments
 
-Each person can start their first issue from the current release and merged code. Their second issue follows their own first issue.
+The issue descriptions record what can start now and which results depend on authorized data or another task.
 
 | Team member | First issue | Second issue |
 | --- | --- | --- |
-| Mithun | [#59](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/59) Convert crack annotations | [#60](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/60) Verify sequence splits |
-| Rohit | [#61](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/61) Qualify vibration data | [#62](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/62) Benchmark vibration anomalies |
+| Mithun | [#79](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/79) Train the crack detector | [#82](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/82) Evaluate held-out sequences |
+| Rohit | [#77](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/77) Validate vibration data intake | [#80](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/80) Define synchronized replay records |
+| Pramit | [#76](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/76) Draft paired evaluation protocol | [#81](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/81) Build replay test fixtures |
+| Pranav | [#78](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/78) Define the evidence contract | [#83](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/83) Implement inspection rules |
 
 ## Daily review
 
@@ -145,13 +147,13 @@ A trained vision checkpoint returns localized predictions on images from held-ou
   - **Work** Use the author's supplied sequence splits where available and record every sequence assignment. Check for duplicate images, absent labels, class mapping, and overlap between train and test.
   - **Done when** An auditable manifest keeps adjacent frames from the same sequence in a single split. The training config references those exact split files.
 
-- [ ] **T20. Fine-tune the first conveyor crack detector**
+- [ ] **T20. Fine-tune the first conveyor crack detector** · [#79](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/79)
   - **Planned owner** Mithun (`mithunkarthik07`)
   - **Dependencies** T16, T18, T19
   - **Work** Start from the selected pretrained detector with a documented image size, seed, and training config. Save the checkpoint and log relevant training environment and dataset versions.
   - **Done when** Training completes with a checkpoint that can be loaded independently. Predictions on a held-out sequence demonstrate the correct class mapping.
 
-- [ ] **T21. Evaluate crack detection on unseen sequences**
+- [ ] **T21. Evaluate crack detection on unseen sequences** · [#82](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/82)
   - **Planned owner** Mithun (`mithunkarthik07`)
   - **Dependencies** T20
   - **Work** Report precision, recall, and detection mAP on the locked test split. Review misses from small cracks, blur, and low light and false positives from seams or belt texture.
@@ -167,31 +169,31 @@ A trained vision checkpoint returns localized predictions on images from held-ou
 
 The team can replay both branches through documented fusion rules and verify behavior for missing inputs. Paired performance will be measured after bench collection.
 
-- [ ] **T23. Define a common sensor and vision result schema**
+- [ ] **T23. Define a common sensor and vision result schema** · [#78](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/78)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T12, T22
   - **Work** Define stable fields for model version, source, time, joint or pass ID when available, evidence, and data quality. Keep class probabilities, anomaly scores, and image confidence identifiable by branch.
   - **Done when** Both model adapters can emit the documented payload. Schema validation covers absent inputs, absent joint IDs, and unknown data quality.
 
-- [ ] **T24. Define synchronization and replay input records**
+- [ ] **T24. Define synchronization and replay input records** · [#80](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/80)
   - **Planned owner** Rohit (`Rohith-N-M`)
   - **Dependencies** T23
   - **Work** Define keys, time units, source IDs, and tolerances for linking images and vibration windows from a single joint pass. Specify how replay identifies simulated fixtures and future real synchronized records.
   - **Done when** The replay contract rejects accidental joins between unrelated datasets. A small fixture demonstrates valid matching and out-of-tolerance input.
 
-- [ ] **T25. Implement explainable fusion and inspection status rules**
+- [ ] **T25. Implement explainable fusion and inspection status rules** · [#83](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/83)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T23, T24
   - **Work** Start with documented rules that use sensor evidence, visual evidence, persistence, and availability. Define score direction and warning levels for inspection and preserve high-confidence evidence from either branch.
   - **Done when** Each output includes the contributing evidence and the reason for the alert. Missing or stale input produces an explicit degraded-data status.
 
-- [ ] **T26. Build a labeled simulation suite for fusion edge cases**
+- [ ] **T26. Build a labeled simulation suite for fusion edge cases** · [#81](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/81)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T24, T25
   - **Work** Create minimal replay cases for normal input, sensor-only change, visible damage, missing frames, and conflicting evidence. Mark every synthetic fixture and retain its origin and expected output.
   - **Done when** Tests cover each required branch and missing-input case. Simulation results are reported as checks of alert logic.
 
-- [ ] **T27. Write the real-data evaluation protocol for fusion**
+- [ ] **T27. Write the real-data evaluation protocol for fusion** · [#76](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/76)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T21, T25
   - **Work** Define sensor-only, vision-only, and fused runs over the same future synchronized test recordings. Specify event recall, false alerts per hour, correct joint identification, and lead time to a predefined bench endpoint.
