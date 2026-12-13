@@ -201,7 +201,7 @@ The team can replay both branches through documented fusion rules and verify beh
   - **Work** Define sensor-only, vision-only, and fused runs over the same future synchronized test recordings. Specify event recall, false alerts per hour, correct joint identification, and lead time to a predefined bench endpoint.
   - **Done when** The protocol defines holdout units and metrics before hardware recordings are collected. The tracker identifies the paired-data evidence needed before claiming that fusion improves results.
 
-- [ ] **T28. Create one offline replay command for both models**
+- [x] **T28. Create one offline replay command for both models** · [#92](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/92)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T22, T23, T25, T26
   - **Work** Load each versioned checkpoint and process a saved sample or clearly labeled fixture with optional inputs. Return both branch outputs, evidence references, and the condition result in one event.
@@ -217,7 +217,7 @@ The local dashboard loads a recorded run and explains the condition output, evid
   - **Work** Define views for joint or run selection, latest condition, defect evidence, sensor trends, and recent alerts. Specify states for unavailable sensors, no detections, and missing model artifacts.
   - **Done when** Wireframes and interaction notes use the fields provided by the replay schema. An operator can find why a warning appeared and which evidence was available.
 
-- [ ] **T30. Implement local storage for inspection events**
+- [x] **T30. Implement local storage for inspection events** · [#95](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/95)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T23, T28
   - **Work** Store timestamps, source and model versions, condition bands, evidence references, and quality flags locally. Support ordered replay and stable event IDs.
