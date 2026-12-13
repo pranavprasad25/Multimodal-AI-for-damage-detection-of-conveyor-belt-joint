@@ -65,6 +65,21 @@ def test_predict_photo_handles_no_detections_cleanly(tmp_path: Path):
     assert overlay_path.is_file()
 
 
+@pytest.mark.parametrize("conf", [-0.1, 1.1, float("nan")])
+def test_predict_photo_rejects_invalid_confidence(tmp_path: Path, conf: float):
+    with pytest.raises(ValueError, match="Confidence threshold"):
+        predict_photo(tmp_path / "belt.jpg", tmp_path / "checkpoint.pt", conf=conf)
+
+
+def test_overlay_cannot_overwrite_its_source(tmp_path: Path):
+    image_path = tmp_path / "belt.jpg"
+    cv2.imwrite(str(image_path), np.zeros((64, 64, 3), dtype=np.uint8))
+    before = image_path.read_bytes()
+    with pytest.raises(ValueError, match="Overlay path points to an input file"):
+        predict_photo(image_path, _write_smoke_checkpoint(tmp_path), overlay_path=image_path)
+    assert image_path.read_bytes() == before
+
+
 def test_predict_rejects_unreadable_or_missing_image(tmp_path: Path):
     ckpt = _write_smoke_checkpoint(tmp_path)
     bad_file = tmp_path / "corrupt.jpg"

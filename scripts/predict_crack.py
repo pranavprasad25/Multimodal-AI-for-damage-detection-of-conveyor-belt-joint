@@ -24,6 +24,8 @@ def validate_checkpoint(
     """Verify checkpoint existence, optional SHA-256 / .meta.json checksum, and class mapping."""
     if not checkpoint_path.is_file():
         raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
+    if checkpoint_path.suffix not in {".pt", ".json"}:
+        raise ValueError(f"Expected a .pt or .json checkpoint: {checkpoint_path}")
 
     actual_sha256 = sha256_file(checkpoint_path)
 
@@ -36,14 +38,18 @@ def validate_checkpoint(
     meta_path = checkpoint_path.with_suffix(".meta.json")
     if meta_path.is_file():
         meta = json.loads(meta_path.read_text(encoding="utf-8"))
+        if not isinstance(meta, dict):
+            raise ValueError(f"Checkpoint metadata must be a JSON object: {meta_path}")
         recorded_sha = meta.get("checkpoint_sha256")
-        if recorded_sha and recorded_sha.lower() != actual_sha256.lower():
+        if recorded_sha is not None and (
+            not isinstance(recorded_sha, str) or recorded_sha.lower() != actual_sha256
+        ):
             raise ValueError(
                 f"Checkpoint checksum mismatch against {meta_path}: "
                 f"expected {recorded_sha}, got {actual_sha256}."
             )
         meta_classes = meta.get("classes")
-        if meta_classes is not None and expected_class not in meta_classes:
+        if meta_classes is not None and meta_classes != [expected_class]:
             raise ValueError(
                 f"Checkpoint class mapping mismatch in {meta_path}: "
                 f"expected '{expected_class}', got {meta_classes}."
@@ -54,8 +60,8 @@ def validate_checkpoint(
             artifact = json.loads(checkpoint_path.read_text(encoding="utf-8"))
         except json.JSONDecodeError as exc:
             raise ValueError(f"Corrupted JSON checkpoint {checkpoint_path}: {exc}") from exc
-        classes = artifact.get("classes")
-        if not isinstance(classes, dict) or classes.get("0") != expected_class:
+        classes = artifact.get("classes") if isinstance(artifact, dict) else None
+        if classes != {"0": expected_class}:
             raise ValueError(
                 f"Checkpoint class mapping mismatch in {checkpoint_path}: "
                 f"expected class '0' -> '{expected_class}', got {classes!r}."
@@ -99,6 +105,13 @@ def predict_photo(
     expected_sha256: str | None = None,
 ) -> dict:
     """Validate checkpoint & image, run crack detection, and optionally save an overlay."""
+    if not 0.0 <= conf <= 1.0:
+        raise ValueError("Confidence threshold must be between 0 and 1.")
+    if overlay_path is not None and overlay_path.exists():
+        for source in (image_path, checkpoint_path, checkpoint_path.with_suffix(".meta.json")):
+            if source.is_file() and overlay_path.samefile(source):
+                raise ValueError(f"Overlay path points to an input file: {source}")
+
     actual_sha256 = validate_checkpoint(checkpoint_path, expected_sha256=expected_sha256)
     detections = load_and_predict(checkpoint_path, image_path, conf=conf)
 

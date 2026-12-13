@@ -11,8 +11,8 @@
 ### Options
 - `--image`: Path to the input belt photo (required).
 - `--checkpoint`: Trained detector checkpoint (`.pt` or `.json`, defaults to `checkpoints/beltcrack-yolo-v1.pt`).
-- `--conf`: Confidence threshold (default `0.25`).
-- `--overlay`: Optional path to save the annotated image (writes the clean image even when zero detections occur).
+- `--conf`: Confidence threshold from 0 to 1 (default `0.25`).
+- `--overlay`: Optional output path distinct from the inputs. Zero detections produce an unannotated output image.
 - `--expected-sha256`: Optional expected SHA-256 digest; also verifies against `<checkpoint>.meta.json` when present.
 - `--json`: Print structured JSON (`image`, `checkpoint`, `checkpoint_sha256`, `detection_count`, `detections`, `overlay_path`).
 
