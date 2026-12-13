@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import shutil
 from pathlib import Path
 
 from scripts.convert_beltcrack_coco_to_yolo import DEFAULT_OUTPUT_DIR as DEFAULT_YOLO_DIR
@@ -12,8 +13,9 @@ SPLIT_NAMES = ("train", "val", "test")
 
 
 def _sequence_id_for_rel_path(rel_path: str) -> str:
-    parts = Path(rel_path).parts
-    if len(parts) < 2:
+    path = Path(rel_path)
+    parts = path.parts
+    if path.anchor or ".." in parts or len(parts) < 2:
         raise ValueError(
             f"Expected sequence-relative path '<sequence>/<frame>', got {rel_path!r}"
         )
@@ -52,7 +54,7 @@ def _validate_label_file(label_path: Path, valid_class_ids: set[int]) -> None:
                 f"Inconsistent class ID {class_id} at {label_path}:{line_no} "
                 f"(expected one of {sorted(valid_class_ids)})"
             )
-        if any(v < 0.0 or v > 1.0 for v in coords):
+        if any(not 0.0 <= v <= 1.0 for v in coords):
             raise ValueError(f"Out-of-bounds YOLO coords at {label_path}:{line_no}: {coords}")
 
 
@@ -89,14 +91,10 @@ def _assign_sequences_deterministically(frames: list[str]) -> dict[str, list[str
 
     sequences = sorted(seq_to_frames)
     splits: dict[str, list[str]] = {name: [] for name in SPLIT_NAMES}
-    if len(sequences) == 1:
-        splits["train"].extend(seq_to_frames[sequences[0]])
-        return splits
-
     for idx, seq_id in enumerate(sequences):
         if len(sequences) >= 3 and idx == len(sequences) - 1:
             target = "test"
-        elif len(sequences) >= 4 and idx == len(sequences) - 2:
+        elif len(sequences) >= 2 and idx == max(1, len(sequences) - 2):
             target = "val"
         elif idx % 5 == 4:
             target = "test"
@@ -106,6 +104,45 @@ def _assign_sequences_deterministically(frames: list[str]) -> dict[str, list[str
             target = "train"
         splits[target].extend(seq_to_frames[seq_id])
     return splits
+
+
+def write_ultralytics_dataset(
+    subset_dir: Path,
+    labels_root: Path,
+    out_dir: Path,
+    splits: dict[str, list[str]],
+    classes: list[str],
+) -> Path:
+    """Stage image/label pairs in the layout inferred by the Ultralytics loader."""
+    layout = (out_dir / "ultralytics").resolve()
+    layout.mkdir(parents=True, exist_ok=True)
+    for cache in (layout / "labels").rglob("*.cache"):
+        cache.unlink()
+    config = {"path": layout.as_posix(), "names": classes}
+    for split in SPLIT_NAMES:
+        image_paths = []
+        for rel in splits[split]:
+            relative_path = Path(rel)
+            image = layout / "images" / split / relative_path
+            label = (layout / "labels" / split / relative_path).with_suffix(".txt")
+            image.parent.mkdir(parents=True, exist_ok=True)
+            label.parent.mkdir(parents=True, exist_ok=True)
+            # The loader can repair JPEG files in place. Keep its copies separate from raw data.
+            shutil.copyfile(subset_dir / relative_path, image)
+            shutil.copyfile((labels_root / relative_path).with_suffix(".txt"), label)
+            image_paths.append(image.as_posix())
+
+        image_list = layout / f"{split}.txt"
+        image_list.write_text("".join(f"{path}\n" for path in image_paths), encoding="utf-8")
+        if image_paths or split != "test":
+            config[split] = image_list.name
+
+    dataset_yaml = out_dir / "dataset.yaml"
+    dataset_yaml.write_text(
+        "".join(f"{key}: {json.dumps(value, ensure_ascii=False)}\n" for key, value in config.items()),
+        encoding="utf-8",
+    )
+    return dataset_yaml
 
 
 def prepare_vision_splits(
@@ -175,7 +212,9 @@ def prepare_vision_splits(
             seen_sequences_global[seq_id] = split
             split_seqs.add(seq_id)
 
-            label_path = (labels_root / Path(normalized_rel)).with_suffix(".txt")
+            if not (subset_dir / normalized_rel).is_file():
+                raise FileNotFoundError(f"Missing {split} image file: {subset_dir / normalized_rel}")
+            label_path = (labels_root / normalized_rel).with_suffix(".txt")
             _validate_label_file(label_path, valid_class_ids)
 
         sequences_per_split[split] = sorted(split_seqs)
@@ -190,27 +229,18 @@ def prepare_vision_splits(
         for line in (yolo_dir / "classes.txt").read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    names_block = "\n".join(f"  {idx}: {name}" for idx, name in enumerate(classes))
-    dataset_yaml = out_dir / "dataset.yaml"
-    dataset_yaml.write_text(
-        f"path: {subset_dir.as_posix()}\n"
-        f"train: {(out_dir / 'train.txt').as_posix()}\n"
-        f"val: {(out_dir / 'val.txt').as_posix()}\n"
-        f"test: {(out_dir / 'test.txt').as_posix()}\n"
-        f"nc: {len(classes)}\n"
-        f"names:\n{names_block}\n",
-        encoding="utf-8",
-    )
+    dataset_yaml = write_ultralytics_dataset(subset_dir, labels_root, out_dir, splits, classes)
 
     counts_per_split = {split: len(splits.get(split, [])) for split in SPLIT_NAMES}
     manifest = {
-        "subset_dir": subset_dir.as_posix(),
-        "yolo_dir": yolo_dir.as_posix(),
-        "output_dir": out_dir.as_posix(),
+        "subset_dir": subset_dir.resolve().as_posix(),
+        "yolo_dir": yolo_dir.resolve().as_posix(),
+        "output_dir": out_dir.resolve().as_posix(),
         "split_source": split_source,
         "sequences_per_split": sequences_per_split,
         "counts_per_split": counts_per_split,
-        "dataset_yaml": dataset_yaml.as_posix(),
+        "dataset_yaml": dataset_yaml.resolve().as_posix(),
+        "ultralytics_layout": 1,
         "checks": {
             "duplicate_frames": 0,
             "missing_labels": 0,

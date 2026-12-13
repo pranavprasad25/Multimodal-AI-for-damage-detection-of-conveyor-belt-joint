@@ -109,6 +109,14 @@ def test_evaluate_rejects_test_sequence_leakage(tmp_path: Path):
     with pytest.raises(ValueError, match="shares sequences"):
         evaluate_on_test_split(ckpt, yolo_dir)
 
+    # A different manifest cannot hide the checkpoint's training sequence.
+    manifest_path = yolo_dir / "split_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["sequences_per_split"]["train"] = ["other_training_sequence"]
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="shares sequences"):
+        evaluate_on_test_split(ckpt, yolo_dir)
+
 
 def test_cli_evaluate_writes_report_and_review_images(tmp_path: Path):
     _, yolo_dir, ckpt = _build_eval_fixture(tmp_path)
@@ -137,6 +145,8 @@ def test_cli_evaluate_writes_report_and_review_images(tmp_path: Path):
     report = json.loads(report_path.read_text(encoding="utf-8"))
     assert report["class_name"] == "crack"
     assert report["checkpoint_sha256"] == sha256_file(ckpt)
+    assert report["backend"] == "smoke"
+    assert report["test_split_sha256"] == sha256_file(yolo_dir / "test.txt")
     assert report["test_sequences"] == ["seq_test"]
     assert report["test_image_count"] == 2
     assert report["metrics"]["tp"] == 1

@@ -7,7 +7,7 @@ This document qualifies candidate vibration benchmarks for **T05** and **T15**, 
 | Dataset | Domain / Experiment | Version & Rights | Download / Retrieval Outcome | Run / Machine IDs | Supports Healthy-Only + Independent Held-Out Runs? |
 | --- | --- | --- | --- | --- | --- |
 | **GAMHE 5.0 Conveyor Belt** (`10.5281/zenodo.23320044`) | Lab-scale belt conveyor (motor + gearbox + pulley) | Zenodo `v1` · **CC BY 4.0** | **Blocked:** `access_right: embargoed` until `2027-04-07` (`files_count: 0`) | 154 acquisition executions (protocols A–H) | **No (inaccessible until 2027-04-07)**; also pre-aggregated 1 s features, no raw waveforms |
-| **Mendeley Belt-Drive Vibration** (`10.17632/jf8v2ndydr.1`) | Belt-drive pulley system (driver/driven accelerometers) | Version `1` · **CC BY 4.0** | **Metadata OK, automated download blocked:** `HTTP 403` Cloudflare challenge on `file_downloaded` | 459 runs (17 speeds × 3 pretensions × 3 states × 3 reps) | **Structurally yes** (independent runs per condition), **pending manual browser download** |
+| **Mendeley Belt-Drive Vibration** (`10.17632/jf8v2ndydr.1`) | Belt-drive pulley system (driver/driven accelerometers) | Version `1` · **CC BY 4.0** | **27 recordings retrieved and SHA-256 verified** via the official archive | 459 runs (17 speeds × 3 pretensions × 3 states × 3 reps) | **Yes** for the staged sample-index comparison. See the [T15 results](vibration_anomaly_benchmark.md). |
 | **VBL-VA001** (`10.5281/zenodo.7006575` / `bagustris/VBL-VA001`) | Supplementary pump/bearing rig (NTN 6201) | `v1.0` · **CC BY 4.0** (data) / **MIT** (repo) | **Downloaded & inspected** `feature_VBL-VA001.csv` and `label_VBL-VA001.csv` | **None** in extracted CSV (`4000 × 27` rows, no `run_id`) | **No** (no `run_id`/`machine_id` in inspected CSV; bearing/pump rig, not belt-drive) |
 | **NASA IMS Bearings** (`data.nasa.gov/dataset/ims-bearings`) | Supplementary bearing run-to-failure | Legacy archive · Public NASA data | **Header verified:** `302` redirect to S3 `IMS.zip` (>600 MB) | 3 independent tests (`1st_test`, `2nd_test`, `3rd_test`) | Bearing-only experiment; kept separate from belt-drive/conveyor data |
 
@@ -28,8 +28,8 @@ This document qualifies candidate vibration benchmarks for **T05** and **T15**, 
 - **Source & Version:** Mendeley Data [`jf8v2ndydr` v1](https://data.mendeley.com/datasets/jf8v2ndydr/1), DOI `10.17632/jf8v2ndydr.1` (*Data in Brief*, Vol. 48, 2023, `10.1016/j.dib.2023.109175`).
 - **Acquisition & Rights:** **CC BY 4.0**. Accelerometers mounted on driver and driven pulleys of a belt-drive rig across 17 speeds (400–2000 RPM, step 100), 3 belt pretensions (70, 110, 150 N), and 3 operating states (`normal`/healthy belt, `unbalanced` weight, `faulty` belt), with 3 repetitions each (**459** `.txt` runs).
 - **Published Checksums:** Per-file SHA-256 hashes are exposed via `https://data.mendeley.com/public-api/datasets/jf8v2ndydr` (e.g., `1.txt` in sample folder: `446,055` bytes, SHA-256 `ca37cc3b58a78490197b8f6b820ec935bed523f91c1e4db9d3fae6408929ce41`).
-- **Concrete Retrieval Outcome & Obstacle:** The Mendeley Data JSON API is reachable, but automated download of `https://data.mendeley.com/public-files/datasets/jf8v2ndydr/files/<file-id>/file_downloaded` returns **`HTTP 403`** with a Cloudflare browser challenge (`challenges.cloudflare.com`). Automated scripts cannot fetch the `.txt` runs without manual browser download.
-- **Suitability:** Structurally supports healthy-only training and independent held-out runs (grouped by run/repetition) once staged manually via browser.
+- **Retrieval:** Direct downloads of individual files were challenged. The official [Download All ZIP](https://data.mendeley.com/public-api/zip/jf8v2ndydr/download/1) served selected entries via byte ranges. All 27 waveform entries matched their published SHA-256 values.
+- **Suitability:** Supports healthy-only fitting and held-out recordings from the same rig. The staged runs have verified acceleration data and operating settings. Sampling frequency remains unspecified in the inspected materials, limiting the comparison to sample-count windows.
 
 ---
 
@@ -59,7 +59,7 @@ This document qualifies candidate vibration benchmarks for **T05** and **T15**, 
 ## 3. Local Retrieval Procedure (External to Git)
 
 1. Create separate external directories under `../SIH26008-datasets/sensor/`:
-   - `../SIH26008-datasets/sensor/belt-drive-vibration/` (for Mendeley `jf8v2ndydr.1` `.txt` runs downloaded via browser, preserving condition/speed/pretension folders and verifying SHA-256 hashes against the Mendeley API).
+   - `../SIH26008-datasets/sensor/belt-drive-vibration/` for Mendeley `jf8v2ndydr.1` recordings. Keep the original folders and verify each SHA-256 as described in the [intake guide](vibration_intake.md).
    - `../SIH26008-datasets/sensor/vbl-va001/` (supplementary pump/bearing CSVs only).
    - `../SIH26008-datasets/sensor/coal-mine-conveyor/` (existing Figshare `dataset.csv`, which has no vibration channels or run IDs).
 2. Never mix files across these directories or commit raw vibration files to Git.

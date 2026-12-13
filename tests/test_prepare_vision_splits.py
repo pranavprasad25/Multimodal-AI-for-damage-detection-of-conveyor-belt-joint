@@ -96,6 +96,13 @@ def test_reused_frame_names_across_sequences_do_not_collide(tmp_path: Path):
         "seq_03/frame_0001.jpg",
     ]
     assert Path(manifest["dataset_yaml"]).is_file()
+    training_paths = (yolo_dir / "ultralytics" / "train.txt").read_text(encoding="utf-8").splitlines()
+    assert [Path(path).name for path in training_paths] == ["frame_0001.jpg", "frame_0002.jpg"]
+    for path in training_paths:
+        image = Path(path)
+        label = yolo_dir / "ultralytics" / "labels" / "train" / image.parent.name / image.with_suffix(".txt").name
+        assert image.is_absolute() and image.is_file()
+        assert label.read_text(encoding="utf-8").startswith("0 ")
 
 
 def test_sequence_crossing_splits_raises(tmp_path: Path):

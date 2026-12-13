@@ -11,7 +11,7 @@ from scripts.inspect_beltcrack import REPO_ROOT
 from scripts.train_crack_detector import (
     DATASET_VERSION,
     DEFAULT_CHECKPOINT,
-    load_and_predict,
+    load_crack_predictor,
     sha256_file,
 )
 
@@ -200,9 +200,20 @@ def evaluate_on_test_split(
     test_frames = [l.strip() for l in test_txt.read_text(encoding="utf-8").splitlines() if l.strip()]
     if not test_frames:
         raise ValueError(f"Locked test split {test_txt} is empty.")
+    if len(set(test_frames)) != len(test_frames):
+        raise ValueError(f"Duplicate frames in locked test split: {test_txt}")
 
     train_seqs = set(manifest.get("sequences_per_split", {}).get("train", []))
     val_seqs = set(manifest.get("sequences_per_split", {}).get("val", []))
+    checkpoint_hash = sha256_file(checkpoint_path)
+    meta_path = checkpoint_path.with_suffix(".meta.json")
+    metadata = {}
+    if meta_path.is_file():
+        metadata = json.loads(meta_path.read_text(encoding="utf-8"))
+        if metadata.get("checkpoint_sha256") != checkpoint_hash:
+            raise ValueError(f"Checkpoint SHA-256 does not match {meta_path}")
+        train_seqs.update(metadata.get("split_sequences", {}).get("train", []))
+        val_seqs.update(metadata.get("split_sequences", {}).get("val", []))
     test_seqs = {Path(rel).parts[0] for rel in test_frames}
     leaked = sorted(test_seqs.intersection(train_seqs.union(val_seqs)))
     if leaked:
@@ -210,7 +221,8 @@ def evaluate_on_test_split(
 
     gt_by_image: dict[str, list[list[float]]] = {}
     preds_by_image: dict[str, list[dict]] = {}
-    labels_root = yolo_dir / "labels"
+    labels_root = Path(manifest.get("yolo_dir", yolo_dir)) / "labels"
+    predict = load_crack_predictor(checkpoint_path)
 
     for rel in test_frames:
         img_path = subset_dir / rel
@@ -223,7 +235,7 @@ def evaluate_on_test_split(
 
         lbl_path = (labels_root / rel).with_suffix(".txt")
         gt_by_image[rel] = _yolo_file_to_xyxy(lbl_path, img_w, img_h)
-        preds_by_image[rel] = load_and_predict(checkpoint_path, img_path, conf=conf_threshold)
+        preds_by_image[rel] = predict(frame, conf_threshold)
 
     metrics = compute_detection_metrics(
         gt_by_image=gt_by_image,
@@ -256,7 +268,9 @@ def evaluate_on_test_split(
         "dataset_version": DATASET_VERSION,
         "class_name": "crack",
         "checkpoint_path": str(checkpoint_path),
-        "checkpoint_sha256": sha256_file(checkpoint_path),
+        "checkpoint_sha256": checkpoint_hash,
+        "backend": metadata.get("backend", "smoke" if checkpoint_path.suffix == ".json" else "ultralytics"),
+        "test_split_sha256": sha256_file(test_txt),
         "yolo_dir": str(yolo_dir),
         "conf_threshold": conf_threshold,
         "iou_threshold": iou_threshold,
