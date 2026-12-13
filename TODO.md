@@ -160,9 +160,10 @@ A trained vision checkpoint returns localized predictions on images from held-ou
   - **Work** Report precision, recall, and detection mAP on the locked test split. Review misses from small cracks, blur, and low light and false positives from seams or belt texture.
   - **Done when** The report includes representative correct predictions, misses, and false positives. Metrics describe the single supported crack class and point to the exact checkpoint.
 
-- [ ] **T22. Deliver a photo-to-prediction command**
+- [ ] **T22. Deliver a photo-to-prediction command** · [#93](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/93)
   - **Planned owner** Mithun (`mithunkarthik07`)
   - **Dependencies** T20, T21
+  - **Evidence** [Photo prediction command](docs/photo_to_crack.md). Validation against the trained BeltCrack checkpoint depends on [#91](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/91).
   - **Work** Accept an image path and emit defect boxes, class, confidence, and an optional annotated image. Use the same preprocessing and class mapping as the trained detector.
   - **Done when** A teammate can test an unseen photo and view the annotated result. The command handles unreadable images and images with no detections.
 
