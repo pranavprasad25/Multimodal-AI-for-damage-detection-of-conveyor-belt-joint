@@ -187,7 +187,7 @@ The team can replay both branches through documented fusion rules and verify beh
   - **Work** Start with documented rules that use sensor evidence, visual evidence, persistence, and availability. Define score direction and warning levels for inspection and preserve high-confidence evidence from either branch.
   - **Done when** Each output includes the contributing evidence and the reason for the alert. Missing or stale input produces an explicit degraded-data status.
 
-- [ ] **T26. Build a labeled simulation suite for fusion edge cases** · [#81](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/81)
+- [x] **T26. Build a labeled simulation suite for fusion edge cases** · [#81](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/81)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Fixtures** [Synthetic replay cases](tests/fixtures/fusion_replay_cases.json). Each case is a fixed simulated run with a reason and expected result per pass. Run `python -m pytest tests/test_fusion_replay_fixtures.py -q` to check T24 matching and T25 decisions, reasons, and retained evidence. Results cover inspection logic on constructed examples.
   - **Dependencies** T24, T25
