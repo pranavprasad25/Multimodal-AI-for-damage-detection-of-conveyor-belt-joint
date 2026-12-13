@@ -71,6 +71,20 @@ def test_invalid_sampling_hz_and_blank_setting_raise(tmp_path: Path):
         validate_intake_manifest(manifest)
 
 
+def test_unknown_rate_requires_explicit_sample_index_mode(tmp_path: Path):
+    manifest = _copy_fixture(tmp_path)
+    df = pd.read_csv(manifest, dtype=str)
+    df["sampling_hz"] = ""
+    df.to_csv(manifest, index=False)
+
+    with pytest.raises(ValueError, match="invalid sampling_hz"):
+        validate_intake_manifest(manifest)
+
+    summary = validate_intake_manifest(manifest, allow_unknown_sampling_hz=True)
+    assert summary["sampling_hz"] == []
+    assert summary["unknown_sampling_hz_runs"] == 4
+
+
 def test_checksum_mismatch_raises(tmp_path: Path):
     manifest = _copy_fixture(tmp_path)
     df = pd.read_csv(manifest, dtype=str)

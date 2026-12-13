@@ -43,4 +43,5 @@
 | Check | Status | Notes |
 | --- | --- | --- |
 | Pre-flight verification, smoke training, SHA-256 metadata, and independent reload/prediction (`tests/test_train_crack_detector.py`) | Passed | Verified end-to-end on a 3-sequence synthetic fixture (`seq_train`, `seq_val`, `seq_test`), returning `class_name: "crack"` on held-out `seq_test/frame_0001.jpg`. |
+| Ultralytics training and checkpoint reload on Windows | Passed | Ultralytics 8.4.236 and PyTorch 2.15.0 CPU loaded two training images and one validation image with their labels. One epoch from `yolov8n.yaml` at 64 pixels and batch size 2 wrote `best.pt`. The evaluator reloaded it and scored one separate synthetic frame. It returned zero detections. This run verifies the training and evaluation path. |
 | Real `BeltCrack14ks` fine-tuning (`yolov8n.pt`) | Pending | Blocked on manual browser download of the 8 `BeltCrack14ks` RAR volumes from [ScienceDB](https://www.scidb.cn/en/detail?dataSetId=46e3906e446f4d7bb7e200b72fc4ca98#p2) (`distribution: null` in DOI metadata; unzip password `cv205`) per [docs/beltcrack_staging.md](beltcrack_staging.md). |

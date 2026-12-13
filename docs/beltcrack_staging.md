@@ -46,7 +46,7 @@ Verified against `UESTC-nnLab/BeltCrack` (`model_data/crack.txt` and `vid_map_co
 ## 4. Retrieval Status, Blocker & Minimum Authorized Sample
 
 - **Retrieval status.** This checkout has no staged BeltCrack images or annotations. The inspector has been exercised on synthetic COCO fixtures. Inspection of real frames is pending.
-- **Retrieval blocker.** The DOI metadata supplies a landing page and no file URLs. The team still needs the matching volumes from the ScienceDB file list or a permitted sequence with its annotations.
+- **Retrieval blocker.** The DOI metadata supplies a landing page and no file URLs. On 13 December 2026 the browser opened the ScienceDB page but showed a blank body where the file controls were expected. The team still needs the matching archive volumes or an authorized sequence with its annotations.
 - **Minimum authorized sample needed to proceed:**
   1. **Full staging:** A teammate downloads the `BeltCrack14ks` multi-part archives via browser from the [ScienceDB record](https://www.scidb.cn/en/detail?dataSetId=46e3906e446f4d7bb7e200b72fc4ca98#p2) and extracts them with password `cv205` into `$CONVEYOR_DATA_DIR/vision/beltcrack/BeltCrack14ks/`.
   2. **Minimum sample fallback:** At least **one complete sequence folder** of `.jpg` frames together with its matching **COCO annotation JSON** (`coco.json`) placed under `$CONVEYOR_DATA_DIR/vision/beltcrack/BeltCrack14ks/` so local annotation overlay inspection and T18 COCO-to-YOLO conversion can be verified on real images.

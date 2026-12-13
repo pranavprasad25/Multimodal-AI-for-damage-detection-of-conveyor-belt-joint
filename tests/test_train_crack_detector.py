@@ -98,6 +98,7 @@ def test_smoke_train_and_independent_predict_returns_crack(tmp_path: Path):
     assert detections[0]["class_name"] == "crack"
     assert detections[0]["class_id"] == 0
     assert detections[0]["confidence"] >= 0.25
+    assert load_and_predict(ckpt, held_out, conf=0.95) == []
 
 
 def test_cli_train_and_predict_end_to_end(tmp_path: Path, capsys: pytest.CaptureFixture[str]):

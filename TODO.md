@@ -49,7 +49,7 @@ The team can reproduce the dataset audit and knows the exact inputs and supporte
   - **Work** Document where each teammate stores raw files, processed outputs, and checkpoints outside the public Git history. Record checksums where available and give loader paths through config or command-line flags.
   - **Done when** A teammate can find and validate the same raw CSV without hard-coded machine paths. Missing or unlicensed files have a documented retrieval path or a recorded blocker.
 
-- [ ] **T05. Find a usable vibration benchmark for later experiments** · [#61](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/61)
+- [x] **T05. Find a usable vibration benchmark for later experiments** · [#61](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/61)
   - **Planned owner** Rohit (`Rohith-N-M`)
   - **Dependencies** T02
   - **Work** Check the lab belt-drive source and any accessible real supplementary datasets for downloadable files, units, grouping IDs, and labels. Document which measurements are simultaneous and keep bearing or drive data separate from mine-conveyor data.
@@ -113,7 +113,8 @@ A teammate can train or load the saved sensor pipeline, enter fresh readings in 
   - **Work** Exercise missing, nonnumeric, swapped-column, and out-of-range examples. Compare the CLI and direct pipeline outputs for the same valid inputs.
   - **Done when** Tests verify that the CLI invokes the trained pipeline with the documented features. Invalid inputs are rejected or clearly flagged without fabricated predictions.
 
-- [ ] **T15. Evaluate a healthy-only vibration anomaly baseline when data supports it** · [#62](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/62)
+- [x] **T15. Evaluate a healthy-only vibration anomaly baseline when data supports it** · [#62](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/62)
+  - **Evidence** [Held-out vibration benchmark](docs/vibration_anomaly_benchmark.md), using 27 verified Mendeley recordings.
   - **Planned owner** Rohit (`Rohith-N-M`)
   - **Dependencies** T05, T09
   - **Work** For an accessible benchmark, document accelerometer units, sample rate, run IDs, and window features such as RMS and peak-to-peak. Fit a healthy threshold and Isolation Forest when suitable, and evaluate on separate runs.

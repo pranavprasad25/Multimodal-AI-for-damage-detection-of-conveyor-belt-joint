@@ -23,5 +23,5 @@ Once `BeltCrack14ks` is staged, split, and trained (`checkpoints/beltcrack-yolo-
 
 | Check | Status | Notes |
 | --- | --- | --- |
-| Metric math, leakage guard, and CLI fixture check (`tests/test_evaluate_crack_detector.py`) | Passed | Verified IoU matching, TP/FP/FN precision/recall/mAP@0.50, train/test sequence-leakage rejection, SHA-256 report output, and review image rendering on a synthetic 3-sequence fixture. |
+| Metric math, leakage guard, and CLI fixture check (`tests/test_evaluate_crack_detector.py`) | Passed | Verified IoU matching, TP/FP/FN precision/recall/mAP@0.50, overlap rejection using checkpoint metadata, SHA-256 for the checkpoint and test list, and review image rendering on a synthetic fixture. The report identifies the backend. |
 | Real `BeltCrack14ks` unseen-sequence metrics | Pending | Pending real checkpoint from #79 and manual ScienceDB staging per [docs/beltcrack_staging.md](beltcrack_staging.md). Real metrics will be recorded here only after running against the authorized test sequences. |
