@@ -73,6 +73,14 @@ def test_verify_training_inputs_checks_disjoint_sequences_and_labels(tmp_path: P
         verify_training_inputs(yolo_dir)
 
 
+def test_training_rejects_a_stale_ultralytics_split(tmp_path: Path):
+    _, yolo_dir, _ = _create_verified_yolo_fixture(tmp_path)
+    (yolo_dir / "train.txt").write_text("seq_train/frame_0002.jpg\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="generated Ultralytics train list differs"):
+        verify_training_inputs(yolo_dir)
+
+
 def test_smoke_train_and_independent_predict_returns_crack(tmp_path: Path):
     _, yolo_dir, held_out = _create_verified_yolo_fixture(tmp_path)
     ckpt = tmp_path / "checkpoints" / "beltcrack-smoke-v1.json"

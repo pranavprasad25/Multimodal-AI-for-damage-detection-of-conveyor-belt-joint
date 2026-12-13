@@ -96,7 +96,8 @@ def verify_training_inputs(yolo_dir: Path) -> dict:
     if overlap_seqs:
         raise ValueError(f"Test list shares sequences with training or validation: {overlap_seqs}")
 
-    for split_name, lines in (("train", train_lines), ("val", val_lines), ("test", test_lines)):
+    split_frames = {"train": train_lines, "val": val_lines, "test": test_lines}
+    for split_name, lines in split_frames.items():
         for rel in lines:
             img_path = subset_dir / rel
             lbl_path = (labels_root / rel).with_suffix(".txt")
@@ -104,6 +105,17 @@ def verify_training_inputs(yolo_dir: Path) -> dict:
                 raise FileNotFoundError(f"Missing {split_name} image file: {img_path}")
             if not lbl_path.is_file():
                 raise FileNotFoundError(f"Missing {split_name} YOLO label file: {lbl_path}")
+
+    if manifest.get("ultralytics_layout"):
+        layout = (yolo_dir / "ultralytics").resolve()
+        for split_name, lines in split_frames.items():
+            staged_list = layout / f"{split_name}.txt"
+            expected = [(layout / "images" / split_name / rel).as_posix() for rel in lines]
+            if not staged_list.is_file() or staged_list.read_text(encoding="utf-8").splitlines() != expected:
+                raise ValueError(
+                    f"The generated Ultralytics {split_name} list differs from the verified split. "
+                    "Run scripts/prepare_vision_splits.py again."
+                )
 
     return {
         "manifest": manifest,
