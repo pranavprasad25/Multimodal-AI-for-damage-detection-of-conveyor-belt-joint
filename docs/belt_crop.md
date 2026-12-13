@@ -36,6 +36,10 @@ Reproducible command:
 python scripts/crop_belt_image.py --input samples/belt_sample_2.png --output outputs/belt_sample_2_cropped.png --x 90 --y 70 --width 460 --height 220 --resize 320 160
 ```
 
+### CBCD photo check
+
+The crop command also read three locally staged 1280 × 1040 CBCD images (`Img7275-mediamblur.jpg`, `Img7280-togray.jpg`, and `Img7283-tosepia.jpg`). A crop at `x=320`, `y=260`, `width=640`, `height=520` yielded a readable 320 × 160 output for each image after resizing. See the [dataset inventory](dataset_sources.md) for retrieval and attribution.
+
 ## Error Handling
 
 - **Missing or unreadable input:** Exits with status `1` and prints `Error: Input image not found: ...` or `Error: Unreadable or invalid image file: ...` to `stderr`.
