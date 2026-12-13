@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
@@ -66,6 +67,32 @@ def test_run_benchmark_splits_by_run_and_detects_faults(tmp_path: Path):
     iso_res = report["results"]["isolation_forest"]
     assert thresh_res["held_out_faulty_detection_rate"] == pytest.approx(1.0)
     assert iso_res["held_out_faulty_detection_rate"] == pytest.approx(1.0)
+
+
+def test_cli_reads_acceleration_column_and_reports_per_setting(tmp_path: Path):
+    manifest = _write_synthetic_runs(tmp_path)
+    runs = pd.read_csv(manifest)
+    runs["operating_setting"] = ["low", "low", "high", "high", "low", "high"]
+    runs["sampling_hz"] = np.nan
+    runs.to_csv(manifest, index=False)
+    for path in runs["file_path"]:
+        signal = np.loadtxt(tmp_path / path)
+        np.savetxt(tmp_path / path, np.column_stack((np.arange(len(signal)), signal)))
+
+    output = tmp_path / "benchmark.json"
+    assert main([
+        "--manifest", str(manifest), "--output", str(output), "--value-column", "1",
+        "--stratify-by-setting", "--window-samples", "512",
+    ]) == 0
+    report = json.loads(output.read_text(encoding="utf-8"))
+    assert report["value_column"] == 1
+    assert report["sampling_hz"] == []
+    assert report["unknown_sampling_hz_runs"] == 6
+    by_setting = report["results"]["healthy_rms_threshold"]["by_operating_setting"]
+    assert {name: result["held_out_runs_by_label"]["faulty_belt"] for name, result in by_setting.items()} == {
+        "high": {"runs": 1, "runs_with_flag": 1},
+        "low": {"runs": 1, "runs_with_flag": 1},
+    }
 
 
 def test_missing_manifest_exits_nonzero(tmp_path: Path, capsys):

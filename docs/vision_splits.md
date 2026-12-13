@@ -20,13 +20,13 @@ Before writing `train.txt`, `val.txt`, `test.txt`, `split_manifest.json`, and `d
 Once `BeltCrack14ks` (or an authorized sequence) is staged and converted via T18, run:
 
 ```powershell
-.\.venv\Scripts\python.exe scripts/prepare_vision_splits.py --subset BeltCrack14ks
+.\.venv\Scripts\python.exe -m scripts.prepare_vision_splits --subset BeltCrack14ks
 ```
 
 This generates under `data/processed/beltcrack_yolo/`:
 - `train.txt`, `val.txt`, `test.txt`
 - `split_manifest.json`
-- `dataset.yaml` (pointing `path` to `$CONVEYOR_DATA_DIR/vision/beltcrack/BeltCrack14ks` and `train`/`val`/`test` to the generated `.txt` manifests)
+- `dataset.yaml` and a generated `ultralytics/` directory with matching `images/` and `labels/` trees and the loader’s image lists. Allow space for a copy of the selected frames. The sequence-relative lists still drive evaluation.
 
 ## Verification Status
 

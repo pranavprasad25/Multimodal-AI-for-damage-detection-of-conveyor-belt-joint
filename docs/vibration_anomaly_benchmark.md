@@ -1,31 +1,27 @@
-# Vibration Anomaly Benchmark & T15 Fallback (T15)
+# Vibration anomaly benchmark (T15)
 
-This document records the **T15** status following the **T05** qualification in [vibration_dataset_qualification.md](vibration_dataset_qualification.md).
+This benchmark uses 27 checksum-verified recordings from [Mendeley Belt-Drive Vibration v1](https://data.mendeley.com/datasets/jf8v2ndydr/1) following [T05 qualification](vibration_dataset_qualification.md).
 
-> [!IMPORTANT]
-> **No real T15 evaluation ran.** Because no suitable run-identified conveyor or belt-drive vibration files are staged locally, **no measured anomaly scores are reported here**.
+## Measured results
 
-## Exact Missing Files and Fields
+The subset uses 110 N tension at 400, 1,200, and 2,000 RPM. It contains three recordings per speed and condition. Each recording has 10,000 samples. The benchmark uses the first acceleration channel (column 1, zero-based), measured in `g`. The source material inspected did not establish a sampling frequency, so the window and hop are expressed in samples.
 
-| Source | Missing Files or Fields | What Comparison Is Prevented |
-| --- | --- | --- |
-| **Coal-mine conveyor CSV** (`dataset.csv`) | Missing vibration/accelerometer channels, sampling frequency, `run_id`, and `machine_id`. | Cannot compute window features (RMS, peak-to-peak) or split by operating run. |
-| **GAMHE 5.0 Conveyor Belt** (`10.5281/zenodo.23320044`) | Missing all 8 experiment CSVs (embargoed on Zenodo until `2027-04-07`) and missing raw waveforms. | Cannot inspect or evaluate any conveyor vibration runs today. |
-| **Mendeley Belt-Drive Vibration** (`10.17632/jf8v2ndydr.1`) | Missing the 459 `.txt` vibration run files locally (automated download blocked by Cloudflare `HTTP 403`). | Cannot fit healthy-only models on training runs or compare false-alarm rates on held-out healthy runs vs. faulty-belt/unbalanced runs. |
-| **VBL-VA001** (`feature_VBL-VA001.csv`) | Missing `run_id`, `machine_id`, and raw time-series waveforms (plus pump/bearing rig rather than belt-drive). | Cannot verify run-level independence or separate training and held-out runs without leakage. |
+The seed-42 split held out one healthy run per speed (files `3.txt`, `27.txt`, and `49.txt`). Six healthy runs trained both baselines. The 21 held-out runs included three healthy and 18 abnormal recordings. A run counts as flagged when at least one window crosses the model threshold.
 
-## What Makes an Independent Evaluation Possible
+| Model | Healthy runs flagged | Faulty-belt runs flagged | Unbalanced runs flagged | Healthy windows flagged | Abnormal windows flagged |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| RMS threshold | 0/3 | 1/9 | 0/9 | 0/54 | 1/324 |
+| Isolation Forest | 0/3 | 3/9 | 0/9 | 0/54 | 4/324 |
 
-To run a valid T15 benchmark without run-level leakage:
+RMS flagged one faulty-belt run at 2,000 RPM. Isolation Forest flagged all three faulty-belt runs at 1,200 RPM and none at the other speeds. The JSON report includes counts by operating setting. Both baselines missed most abnormal runs. Three healthy test runs are too few to estimate a reliable false-alarm rate. Conveyor-joint performance needs independently labeled recordings from the project bench.
 
-1. **Obtain run-identified vibration waveforms** from either:
-   - Downloading the **Mendeley Belt-Drive** `.txt` runs (`10.17632/jf8v2ndydr.1`) manually via browser into `../SIH26008-datasets/sensor/belt-drive-vibration/` and verifying SHA-256 hashes, **or**
-   - Recording bench conveyor accelerometer runs with explicit `run_id`, `machine_id`, `sampling_hz`, physical unit (e.g., `m/s^2` or `g`), and `label` (`healthy` / fault class).
-2. **Create a run manifest CSV** (`manifest.csv`) with columns `run_id`, `label`, `sampling_hz`, `unit`, and `file_path` (each waveform file containing one numeric vibration column or `--value-column` selection).
-3. **Run the benchmark script** so runs are split **before** windowing, healthy-only training runs freeze the window size, RMS threshold, and Isolation Forest parameters, and held-out runs report healthy false-alarm rate alongside fault detection:
+## Reproduce the benchmark
+
+Use the [intake guide](vibration_intake.md) to populate `manifest-110N-three-speeds.csv`. The measured manifest had SHA-256 `0403eb889adba61b18c171d1790aa37fa561e38096ebd492a4252d65e8ffaa62`. Set `$vibrationData` to the external root where the manifest and recordings are stored.
 
 ```powershell
-python scripts/benchmark_vibration_anomaly.py --manifest ../SIH26008-datasets/sensor/belt-drive-vibration/manifest.csv
+python -m scripts.validate_vibration_intake --manifest "$vibrationData/manifest-110N-three-speeds.csv" --min-samples 10000 --value-column 1 --allow-unknown-sampling-hz
+python -m scripts.benchmark_vibration_anomaly --manifest "$vibrationData/manifest-110N-three-speeds.csv" --value-column 1 --stratify-by-setting --output "$vibrationData/benchmark-110N-three-speeds.json"
 ```
 
 ## Model & Split Protocol (`scripts/benchmark_vibration_anomaly.py`)
@@ -35,4 +31,4 @@ python scripts/benchmark_vibration_anomaly.py --manifest ../SIH26008-datasets/se
 - **Healthy-only baselines:**
   1. **Healthy RMS threshold:** Frozen quantile (default `0.99`) of window `rms` on healthy training runs.
   2. **Isolation Forest:** `StandardScaler` + `IsolationForest` fitted solely on healthy training windows.
-- **Reported metrics (when real data is staged):** Source identity, run split counts, units, model hyperparameters, held-out healthy false-alarm rate (with numerator/denominator), and held-out faulty-run detection rate.
+- **Reported metrics:** Input column, units, sampling-frequency availability, split IDs, model settings, window counts, and run counts by label and operating setting.

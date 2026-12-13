@@ -1,21 +1,30 @@
-"""Check the T26 fixture data while the T24/T25 runtime contracts are pending."""
+"""Exercise the T24 replay matcher and T25 fusion rules with synthetic inputs."""
 
 import json
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import pytest
 
+from scripts.fuse_inspection import evaluate_event
+from scripts.replay_sync import match_replay_records
 
-FIXTURE = json.loads(
-    (Path(__file__).parent / "fixtures" / "fusion_replay_draft.json").read_text(encoding="utf-8")
-)
-CASES = {case["id"]: case for case in FIXTURE["cases"]}
+
+FIXTURE_PATH = Path(__file__).parent / "fixtures" / "fusion_replay_cases.json"
+FIXTURE = json.loads(FIXTURE_PATH.read_text(encoding="utf-8"))
+CASES = FIXTURE["cases"]
 BRANCHES = ("sensor", "vision")
+TIME_ORIGIN = datetime.fromisoformat(FIXTURE["time_origin"])
 
 
-def test_fixture_has_unique_synthetic_cases_and_covers_requested_scenarios():
+def fixture_time(milliseconds):
+    return TIME_ORIGIN + timedelta(milliseconds=milliseconds)
+
+
+def test_suite_contains_unique_synthetic_runs_for_the_required_scenarios():
     assert FIXTURE["origin"] == "synthetic"
-    assert len(CASES) == len(FIXTURE["cases"])
+    case_ids = {case["id"] for case in CASES}
+    assert len(case_ids) == len(CASES)
     assert {
         "normal",
         "sensor_only_change",
@@ -28,62 +37,109 @@ def test_fixture_has_unique_synthetic_cases_and_covers_requested_scenarios():
         "missing_camera_with_sensor_warning",
         "missing_sensor_with_camera_damage",
         "both_branches_missing",
-    } <= CASES.keys()
+    } <= case_ids
 
 
-@pytest.mark.parametrize("case", CASES.values(), ids=CASES.keys())
-def test_case_timing_and_expected_evidence_are_consistent(case):
+@pytest.mark.parametrize("case", CASES, ids=[case["id"] for case in CASES])
+def test_replay_fixture_matches_and_fuses_each_pass(case):
+    assert case["reason"].strip()
     passes = case["passes"]
     assert passes
-    assert case["reason"].strip()
     assert len({record["pass_id"] for record in passes}) == len(passes)
-    times = [record["at_ms"] for record in passes]
-    assert times == sorted(set(times))
+    evaluation_times = [record["evaluate_at_ms"] for record in passes]
+    assert evaluation_times == sorted(set(evaluation_times))
 
-    usable_evidence = set()
-    current_branches = set()
-    for record in passes:
-        current_branches.clear()
-        for branch in BRANCHES:
-            observation = record[branch]
-            if observation is None:
-                continue
-
-            assert 0 <= observation["at_ms"] <= record["at_ms"]
-            assert observation["signal"] in {"normal", "weak", "strong"}
-            quality = observation.get("quality", "current")
-            assert quality in {"current", "stale"}
-            if quality == "stale":
-                assert observation["at_ms"] < record["at_ms"]
-                continue
-
-            current_branches.add(branch)
-            if observation["signal"] != "normal":
-                usable_evidence.add(f'{record["pass_id"]}:{branch}')
-
-    expected = case["expected"]
-    assert expected["decision"] in {"no_inspection", "monitor", "inspect", "insufficient_evidence"}
-    assert expected["availability"] == ("complete" if len(current_branches) == 2 else "degraded")
-    retained = expected["retained_evidence"]
-    assert len(set(retained)) == len(retained)
-    assert set(retained) <= usable_evidence
-
-
-@pytest.mark.parametrize(
-    ("case_id", "available", "missing"),
-    [
-        ("missing_camera_with_sensor_warning", "sensor", "vision"),
-        ("missing_sensor_with_camera_damage", "vision", "sensor"),
-    ],
-)
-def test_missing_branch_cases_require_retaining_the_available_warning(case_id, available, missing):
-    case = CASES[case_id]
-    record = case["passes"][-1]
-    assert record[missing] is None
-    assert record[available]["signal"] == "strong"
-    assert record[available].get("quality", "current") == "current"
-    assert case["expected"] == {
-        "decision": "inspect",
-        "availability": "degraded",
-        "retained_evidence": [f'{record["pass_id"]}:{available}'],
+    run_fields = {
+        "origin": FIXTURE["origin"],
+        "run_id": case["id"],
+        "joint_id": "synthetic-joint",
     }
+    raw_by_pass = {}
+    for record in passes:
+        pass_id = record["pass_id"]
+        raw_by_pass[pass_id] = {}
+        for branch in BRANCHES:
+            sample = record[branch]
+            if sample is None:
+                continue
+            raw_by_pass[pass_id][branch] = {
+                **run_fields,
+                "dataset_id": "t26-synthetic",
+                "pass_id": pass_id,
+                "modality": branch,
+                "source_id": f"synthetic-{branch}",
+                "model_version": "fixture-v2",
+                "captured_at": fixture_time(sample["captured_at_ms"]).isoformat(),
+                "clock_provenance": {
+                    "clock_mode": "shared_clock",
+                    "clock_domain": "t26-synthetic-clock",
+                    "offset_ms": 0,
+                },
+                "quality": "valid",
+                "evidence": sample["evidence"],
+            }
+
+    records = [raw for branches in raw_by_pass.values() for raw in branches.values()]
+    replay = match_replay_records(records, tolerance_ms=FIXTURE["tolerance_ms"])
+    assert replay["rejected"] == []
+    events = {event["pass_id"]: event for event in replay["events"]}
+    assert len(events) == len(replay["events"])
+    assert events.keys() == {
+        record["pass_id"] for record in passes if record["expected"]["sync_status"] is not None
+    }
+
+    previous = None
+    for record in passes:
+        pass_id = record["pass_id"]
+        expected = record["expected"]
+        event = events.get(pass_id)
+        if event is None:
+            # A scheduled pass with zero input records has no T24 event.
+            # Supply its reference identity to exercise the T25 abstention.
+            assert raw_by_pass[pass_id] == {}
+            event = {"schema_version": 1, **run_fields, "pass_id": pass_id, "sensor": None, "vision": None}
+        else:
+            assert event["sync"]["status"] == expected["sync_status"]
+            assert event["sync"]["dataset_id"] == "t26-synthetic"
+            assert {key: event[key] for key in run_fields} == run_fields
+
+        result = evaluate_event(
+            event,
+            as_of=fixture_time(record["evaluate_at_ms"]),
+            previous=previous,
+            max_age=timedelta(seconds=FIXTURE["max_age_seconds"]),
+        )
+        assert {key: result[key] for key in (*run_fields, "pass_id")} == {
+            **run_fields, "pass_id": pass_id,
+        }
+        assert result["status"] == expected["status"]
+        assert result["data_status"] == expected["data_status"]
+        assert result["reasons"] == expected["reasons"]
+
+        for branch in BRANCHES:
+            raw = raw_by_pass[pass_id].get(branch)
+            output = result[branch]
+            if raw is None:
+                assert event[branch] is None
+                assert output["availability"] == "missing"
+                assert output["reading"] is None
+                assert output["status"] is None
+                continue
+
+            assert output["reading"] == event[branch]
+            assert output["reading"]["evidence"] == raw["evidence"]
+            assert output["reading"]["source_id"] == raw["source_id"]
+            assert output["reading"]["model_version"] == raw["model_version"]
+            assert datetime.fromisoformat(output["reading"]["captured_at"]) == datetime.fromisoformat(
+                raw["captured_at"]
+            )
+            if expected.get("stale_branch") == branch:
+                assert output["availability"] == "stale"
+                assert output["status"] is None
+            else:
+                assert output["availability"] == "available"
+                assert output["status"] is not None
+
+        previous_pass = expected.get("previous_sensor_pass")
+        assert result["previous_sensor"] == (events[previous_pass]["sensor"] if previous_pass else None)
+        previous = event

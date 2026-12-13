@@ -8,6 +8,7 @@ import os
 import platform
 import shutil
 import sys
+from collections.abc import Callable
 from importlib.metadata import PackageNotFoundError, version
 from pathlib import Path
 
@@ -16,6 +17,7 @@ import numpy as np
 
 from scripts.convert_beltcrack_coco_to_yolo import DEFAULT_OUTPUT_DIR as DEFAULT_YOLO_DIR
 from scripts.inspect_beltcrack import REPO_ROOT
+from scripts.prepare_vision_splits import write_ultralytics_dataset
 
 
 DEFAULT_WEIGHTS = "yolov8n.pt"
@@ -45,8 +47,9 @@ def _pkg_version(name: str) -> str | None:
 
 
 def _sequence_from_rel_path(rel_path: str) -> str:
-    parts = Path(rel_path).parts
-    if len(parts) < 2:
+    path = Path(rel_path)
+    parts = path.parts
+    if path.anchor or ".." in parts or len(parts) < 2:
         raise ValueError(f"Expected sequence-relative path '<seq>/<frame>', got {rel_path!r}")
     return parts[0]
 
@@ -55,9 +58,8 @@ def verify_training_inputs(yolo_dir: Path) -> dict:
     """Verify split manifest, label discovery, and train/val sequence disjointness."""
     manifest_path = yolo_dir / "split_manifest.json"
     dataset_yaml = yolo_dir / "dataset.yaml"
-    classes_path = yolo_dir / "classes.txt"
 
-    for required in (manifest_path, dataset_yaml, classes_path):
+    for required in (manifest_path, dataset_yaml):
         if not required.is_file():
             raise FileNotFoundError(
                 f"Required split artifact missing: {required}. "
@@ -65,12 +67,14 @@ def verify_training_inputs(yolo_dir: Path) -> dict:
             )
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    converted_dir = Path(manifest.get("yolo_dir", yolo_dir))
+    classes_path = converted_dir / "classes.txt"
     classes = [line.strip() for line in classes_path.read_text(encoding="utf-8").splitlines() if line.strip()]
     if classes != ["crack"]:
         raise ValueError(f"Expected classes ['crack'] in {classes_path}, got {classes}")
 
     subset_dir = Path(manifest["subset_dir"])
-    labels_root = yolo_dir / "labels"
+    labels_root = converted_dir / "labels"
 
     train_lines = [l.strip() for l in (yolo_dir / "train.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
     val_lines = [l.strip() for l in (yolo_dir / "val.txt").read_text(encoding="utf-8").splitlines() if l.strip()]
@@ -87,8 +91,13 @@ def verify_training_inputs(yolo_dir: Path) -> dict:
     overlap_seqs = sorted(train_seqs.intersection(val_seqs))
     if overlap_seqs:
         raise ValueError(f"Train and validation lists share sequences: {overlap_seqs}")
+    test_seqs = {_sequence_from_rel_path(rel) for rel in test_lines}
+    overlap_seqs = sorted(test_seqs.intersection(train_seqs | val_seqs))
+    if overlap_seqs:
+        raise ValueError(f"Test list shares sequences with training or validation: {overlap_seqs}")
 
-    for split_name, lines in (("train", train_lines), ("val", val_lines), ("test", test_lines)):
+    split_frames = {"train": train_lines, "val": val_lines, "test": test_lines}
+    for split_name, lines in split_frames.items():
         for rel in lines:
             img_path = subset_dir / rel
             lbl_path = (labels_root / rel).with_suffix(".txt")
@@ -97,10 +106,22 @@ def verify_training_inputs(yolo_dir: Path) -> dict:
             if not lbl_path.is_file():
                 raise FileNotFoundError(f"Missing {split_name} YOLO label file: {lbl_path}")
 
+    if manifest.get("ultralytics_layout"):
+        layout = (yolo_dir / "ultralytics").resolve()
+        for split_name, lines in split_frames.items():
+            staged_list = layout / f"{split_name}.txt"
+            expected = [(layout / "images" / split_name / rel).as_posix() for rel in lines]
+            if not staged_list.is_file() or staged_list.read_text(encoding="utf-8").splitlines() != expected:
+                raise ValueError(
+                    f"The generated Ultralytics {split_name} list differs from the verified split. "
+                    "Run scripts/prepare_vision_splits.py again."
+                )
+
     return {
         "manifest": manifest,
         "subset_dir": subset_dir,
         "dataset_yaml": dataset_yaml,
+        "labels_root": labels_root,
         "classes": classes,
         "train_frames": train_lines,
         "val_frames": val_lines,
@@ -112,13 +133,12 @@ def verify_training_inputs(yolo_dir: Path) -> dict:
 
 def _train_smoke_artifact(
     verified: dict,
-    yolo_dir: Path,
     checkpoint_path: Path,
     imgsz: int,
     seed: int,
 ) -> Path:
     """Fit a lightweight deterministic crack-box artifact for CI/fixture smoke verification."""
-    labels_root = yolo_dir / "labels"
+    labels_root = verified["labels_root"]
     box_widths: list[float] = []
     box_heights: list[float] = []
 
@@ -164,20 +184,29 @@ def _train_ultralytics(
             "Install ultralytics in your GPU training environment or use --backend smoke for fixture verification."
         ) from exc
 
+    dataset_yaml = verified["dataset_yaml"]
+    if not verified["manifest"].get("ultralytics_layout"):
+        dataset_yaml = write_ultralytics_dataset(
+            verified["subset_dir"],
+            verified["labels_root"],
+            dataset_yaml.parent,
+            {split: verified[f"{split}_frames"] for split in ("train", "val", "test")},
+            verified["classes"],
+        )
+
     model = ultralytics.YOLO(weights)
     run_dir = REPO_ROOT / "outputs" / "yolo_runs"
-    results = model.train(
-        data=str(verified["dataset_yaml"]),
+    model.train(
+        data=str(dataset_yaml.resolve()),
         imgsz=imgsz,
         seed=seed,
         epochs=epochs,
         batch=batch,
         project=str(run_dir),
         name="beltcrack_v1",
-        exist_ok=True,
+        exist_ok=False,
     )
-    save_dir = Path(getattr(results, "save_dir", run_dir / "beltcrack_v1"))
-    best_pt = save_dir / "weights" / "best.pt"
+    best_pt = Path(model.trainer.best)
     if not best_pt.is_file():
         raise FileNotFoundError(f"Expected trained weights not found at {best_pt}")
 
@@ -201,7 +230,7 @@ def train_detector(
     verified = verify_training_inputs(yolo_dir)
 
     if backend == "smoke":
-        saved_ckpt = _train_smoke_artifact(verified, yolo_dir, checkpoint_path, imgsz, seed)
+        saved_ckpt = _train_smoke_artifact(verified, checkpoint_path, imgsz, seed)
         detector_name = "smoke-crack-detector"
         base_weights = "fixture-smoke"
     elif backend == "ultralytics":
@@ -250,26 +279,17 @@ def train_detector(
     return meta
 
 
-def load_and_predict(checkpoint_path: Path, image_path: Path, conf: float = 0.25) -> list[dict]:
-    """Independently load a saved checkpoint and return crack predictions for one image."""
-    if not checkpoint_path.is_file():
-        raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
-    if not image_path.is_file():
-        raise FileNotFoundError(f"Image not found: {image_path}")
+def _smoke_predictor(artifact: dict) -> Callable[[np.ndarray, float], list[dict]]:
+    classes = {int(k): v for k, v in artifact["classes"].items()}
 
-    frame = cv2.imread(str(image_path))
-    if frame is None:
-        raise ValueError(f"Unreadable image file: {image_path}")
-    img_h, img_w = frame.shape[:2]
-
-    if checkpoint_path.suffix == ".json":
-        artifact = json.loads(checkpoint_path.read_text(encoding="utf-8"))
-        classes = {int(k): v for k, v in artifact["classes"].items()}
+    def predict(frame: np.ndarray, conf: float) -> list[dict]:
+        img_h, img_w = frame.shape[:2]
         gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
         # Locate the darkest anomaly region as a deterministic smoke-check detection
         min_val, max_val, min_loc, _ = cv2.minMaxLoc(gray)
         contrast = float(max_val - min_val) / 255.0
-        if contrast < 0.05:
+        confidence = min(0.99, contrast)
+        if confidence < max(0.05, conf):
             return []
         mw, mh = artifact["mean_norm_wh"]
         bw = max(4.0, mw * img_w)
@@ -283,10 +303,20 @@ def load_and_predict(checkpoint_path: Path, image_path: Path, conf: float = 0.25
             {
                 "class_id": 0,
                 "class_name": classes[0],
-                "confidence": round(min(0.99, max(conf, contrast)), 4),
+                "confidence": round(confidence, 4),
                 "bbox_xyxy": [round(x1, 2), round(y1, 2), round(x2, 2), round(y2, 2)],
             }
         ]
+
+    return predict
+
+
+def load_crack_predictor(checkpoint_path: Path) -> Callable[[np.ndarray, float], list[dict]]:
+    """Load a checkpoint once and return a predictor for decoded BGR frames."""
+    if not checkpoint_path.is_file():
+        raise FileNotFoundError(f"Checkpoint not found: {checkpoint_path}")
+    if checkpoint_path.suffix == ".json":
+        return _smoke_predictor(json.loads(checkpoint_path.read_text(encoding="utf-8")))
 
     try:
         ultralytics = importlib.import_module("ultralytics")
@@ -294,21 +324,33 @@ def load_and_predict(checkpoint_path: Path, image_path: Path, conf: float = 0.25
         raise RuntimeError("ultralytics is required to load .pt checkpoints.") from exc
 
     model = ultralytics.YOLO(str(checkpoint_path))
-    results = model.predict(source=str(image_path), conf=conf, verbose=False)
-    detections: list[dict] = []
-    for res in results:
-        names = res.names
-        for box in res.boxes:
+    if model.names != {0: "crack"}:
+        raise ValueError(f"Expected a single crack class in {checkpoint_path}, found {model.names!r}")
+
+    def predict(frame: np.ndarray, conf: float) -> list[dict]:
+        result = model.predict(source=frame, conf=conf, verbose=False)[0]
+        detections = []
+        for box in result.boxes:
             cls_id = int(box.cls[0].item())
-            detections.append(
-                {
-                    "class_id": cls_id,
-                    "class_name": names.get(cls_id, str(cls_id)),
-                    "confidence": round(float(box.conf[0].item()), 4),
-                    "bbox_xyxy": [round(float(v), 2) for v in box.xyxy[0].tolist()],
-                }
-            )
-    return detections
+            detections.append({
+                "class_id": cls_id,
+                "class_name": result.names.get(cls_id, str(cls_id)),
+                "confidence": round(float(box.conf[0].item()), 4),
+                "bbox_xyxy": [round(float(v), 2) for v in box.xyxy[0].tolist()],
+            })
+        return detections
+
+    return predict
+
+
+def load_and_predict(checkpoint_path: Path, image_path: Path, conf: float = 0.25) -> list[dict]:
+    """Independently load a saved checkpoint and return crack predictions for one image."""
+    if not image_path.is_file():
+        raise FileNotFoundError(f"Image not found: {image_path}")
+    frame = cv2.imread(str(image_path))
+    if frame is None:
+        raise ValueError(f"Unreadable image file: {image_path}")
+    return load_crack_predictor(checkpoint_path)(frame, conf)
 
 
 def main(argv: list[str] | None = None) -> int:

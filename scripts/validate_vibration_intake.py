@@ -10,6 +10,7 @@ import sys
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import numpy as np
 import pandas as pd
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -48,12 +49,12 @@ def _load_numeric_sample_count(file_path: Path, value_column: int = 0) -> int:
         return 0
     sep = "," if "," in first_line else (";" if ";" in first_line else r"\s+")
     df = pd.read_csv(file_path, sep=sep, header=None)
-    if value_column >= df.shape[1]:
+    if not 0 <= value_column < df.shape[1]:
         raise ValueError(
             f"Recording {file_path} has {df.shape[1]} column(s); cannot read column {value_column}."
         )
     series = pd.to_numeric(df.iloc[:, value_column], errors="coerce").dropna()
-    return int(len(series))
+    return int(np.isfinite(series).sum())
 
 
 def validate_intake_manifest(
@@ -61,6 +62,7 @@ def validate_intake_manifest(
     healthy_label: str = "healthy",
     min_samples: int = 1,
     value_column: int = 0,
+    allow_unknown_sampling_hz: bool = False,
 ) -> Dict[str, Any]:
     """Validate a vibration intake manifest and its referenced recording files.
 
@@ -115,15 +117,17 @@ def validate_intake_manifest(
                 errors.append(f"Row {row_num}: duplicate run_id '{run_id}'.")
             seen_run_ids.add(run_id)
 
-        try:
-            sampling_hz = float(row["sampling_hz"].strip())
-            if not math.isfinite(sampling_hz) or sampling_hz <= 0.0:
-                raise ValueError
-        except ValueError:
-            errors.append(
-                f"Row {row_num}: invalid sampling_hz '{row['sampling_hz']}' (must be > 0)."
-            )
-            sampling_hz = 0.0
+        sampling_hz = None
+        sampling_text = row["sampling_hz"].strip()
+        if sampling_text or not allow_unknown_sampling_hz:
+            try:
+                sampling_hz = float(sampling_text)
+                if not math.isfinite(sampling_hz) or sampling_hz <= 0.0:
+                    raise ValueError
+            except ValueError:
+                errors.append(
+                    f"Row {row_num}: invalid sampling_hz '{sampling_text}' (must be > 0)."
+                )
 
         if not raw_path:
             continue
@@ -182,7 +186,8 @@ def validate_intake_manifest(
         "healthy_runs": healthy_count,
         "non_healthy_runs": len(runs_summary) - healthy_count,
         "units": sorted({r["unit"] for r in runs_summary}),
-        "sampling_hz": sorted({r["sampling_hz"] for r in runs_summary}),
+        "sampling_hz": sorted({r["sampling_hz"] for r in runs_summary if r["sampling_hz"] is not None}),
+        "unknown_sampling_hz_runs": sum(r["sampling_hz"] is None for r in runs_summary),
         "has_machine_ids": any(r["machine_id"] is not None for r in runs_summary),
         "runs": runs_summary,
     }
@@ -202,6 +207,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--healthy-label", default="healthy")
     parser.add_argument("--min-samples", type=int, default=1)
     parser.add_argument("--value-column", type=int, default=0)
+    parser.add_argument("--allow-unknown-sampling-hz", action="store_true")
     return parser
 
 
@@ -215,6 +221,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             healthy_label=args.healthy_label,
             min_samples=args.min_samples,
             value_column=args.value_column,
+            allow_unknown_sampling_hz=args.allow_unknown_sampling_hz,
         )
     except (FileNotFoundError, ValueError, OSError) as error:
         print(f"Error: {error}", file=sys.stderr)
@@ -225,6 +232,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         f"(healthy={summary['healthy_runs']}, non_healthy={summary['non_healthy_runs']}, "
         f"units={summary['units']}, sampling_hz={summary['sampling_hz']})"
     )
+    if summary["unknown_sampling_hz_runs"]:
+        print(f"Sampling frequency unknown for {summary['unknown_sampling_hz_runs']} runs.")
     return 0
 
 

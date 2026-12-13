@@ -1,16 +1,23 @@
 # Run-Grouped Vibration Intake & Validation (T15 Follow-up)
 
-This document defines the vibration intake manifest contract, documents the latest Belt-Drive download check, and records fixture validation for **#77**.
+This document defines the vibration intake manifest and records validation of both the fixture and a real Belt-Drive subset.
 
 ## Authorized Belt-Drive Download Check
 
 - **Source:** Mendeley Data [`jf8v2ndydr` v1](https://data.mendeley.com/datasets/jf8v2ndydr/1) (`10.17632/jf8v2ndydr.1`), **CC BY 4.0** (`Creative Commons Attribution 4.0 International`).
 - **Checksum source:** Per-file `sha256_hash` exposed by `https://data.mendeley.com/public-api/datasets/jf8v2ndydr`.
-- **Observed download outcome:** Requesting `https://data.mendeley.com/public-files/datasets/jf8v2ndydr/files/f6138d67-359b-48c0-be38-92f15eae491b/file_downloaded` returned:
-  - `HTTP/1.1 403 Forbidden`
-  - `Cf-Mitigated: challenge`
-  - `Server: cloudflare` (`challenges.cloudflare.com`)
-- **Real-run readiness:** **0 real runs are staged or ready for the T15 benchmark.** Real evaluation remains pending manual browser download of the `.txt` runs into `../SIH26008-datasets/sensor/belt-drive-vibration/` (external to Git).
+- **Verified retrieval:** The individual-file URL returned HTTP 403. The publisher’s [Download All archive](https://data.mendeley.com/public-api/zip/jf8v2ndydr/download/1) supported byte-range reads. A complete transfer timed out. The selected ZIP entries were fetched and checked against their publisher SHA-256 hashes.
+- **Verified coverage:** 27 recordings, each with 10,000 finite rows, a sequential sample index, and two acceleration columns. The supplied plot labels acceleration in `g`. The article and workbook did not establish the acquisition rate. See the [measured results](vibration_anomaly_benchmark.md).
+
+At 110 N, select `1.txt`–`3.txt`, `25.txt`–`27.txt`, and `49.txt`–`51.txt` in each folder below. Those triplets represent 400, 1,200, and 2,000 RPM respectively, per the [data article](https://doi.org/10.1016/j.dib.2023.109175) and publisher workbook.
+
+| Folder | Manifest label |
+| --- | --- |
+| `Data 110-H-0` | `healthy` |
+| `Data 110-F-0` | `faulty_belt` |
+| `Data 110-H-U` | `unbalanced` |
+
+Preserve filenames and use the folder condition and file number in the run ID (for example, `110-H-0-01`). Use `gunt-pt500.14` for the rig, `g` for the unit, and `400_rpm_110_N`, `1200_rpm_110_N`, or `2000_rpm_110_N` for the operating setting. Add the published SHA-256 for each file. Order rows by healthy, faulty belt, and unbalanced, with ascending file numbers within each group to reproduce the recorded split.
 
 ## Intake Manifest Contract
 
@@ -22,7 +29,7 @@ Every vibration intake `manifest.csv` must include one row per unique `run_id`:
 | `run_id` | Yes | Unique non-empty run identifier |
 | `machine_id` | Optional | Machine/rig identifier when supplied by the source |
 | `label` | Yes | Health label (e.g., `healthy`, `unbalanced`, `faulty_belt`) |
-| `sampling_hz` | Yes | Positive finite sampling frequency in Hz |
+| `sampling_hz` | Column required | Positive finite sampling frequency in Hz. For sample-index testing with no confirmed rate, leave it blank and validate with `--allow-unknown-sampling-hz`. |
 | `unit` | Yes | Physical unit (e.g., `m/s^2`, `g`) |
 | `operating_setting` | Yes | Operating condition (e.g., `1200_rpm_110_N`) |
 | `sha256` | Optional | Expected SHA-256 hex digest of `file_path` |

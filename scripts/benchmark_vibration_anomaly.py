@@ -80,9 +80,13 @@ def _load_signal(file_path: Path, value_column: int = 0) -> np.ndarray:
                 break
     sep = "," if "," in first_line else (";" if ";" in first_line else r"\s+")
     df = pd.read_csv(file_path, sep=sep, header=None)
+    if not 0 <= value_column < df.shape[1]:
+        raise ValueError(f"Cannot read column {value_column} from {file_path} ({df.shape[1]} columns).")
     series = pd.to_numeric(df.iloc[:, value_column], errors="coerce").dropna()
     if series.empty:
         raise ValueError(f"No finite numeric samples found in {file_path}")
+    if not np.isfinite(series).all():
+        raise ValueError(f"Non-finite vibration samples in {file_path}")
     return series.to_numpy(dtype=np.float64)
 
 
@@ -96,6 +100,7 @@ def run_benchmark(
     test_healthy_fraction: float = 0.3,
     seed: int = 42,
     value_column: int = 0,
+    stratify_by_setting: bool = False,
 ) -> Dict[str, Any]:
     """Run the T15 run-grouped healthy-only threshold and Isolation Forest benchmark."""
     if not manifest_path.exists() or not manifest_path.is_file():
@@ -112,13 +117,22 @@ def run_benchmark(
     if manifest_df["run_id"].duplicated().any():
         raise ValueError("Manifest must contain exactly one row per unique run_id.")
 
+    recording_paths = manifest_df["file_path"].map(lambda path: (manifest_path.parent / str(path)).resolve())
+    if recording_paths.duplicated().any():
+        raise ValueError("The same recording file appears under multiple run IDs.")
+
     healthy_runs = manifest_df[manifest_df["label"] == healthy_label].copy()
     faulty_runs = manifest_df[manifest_df["label"] != healthy_label].copy()
     if len(healthy_runs) < 2:
         raise ValueError("At least 2 healthy runs are required for train/held-out split.")
 
+    stratify = None
+    if stratify_by_setting:
+        if "operating_setting" not in healthy_runs or healthy_runs["operating_setting"].isna().any():
+            raise ValueError("Stratifying requires an operating_setting for each healthy run.")
+        stratify = healthy_runs["operating_setting"]
     train_healthy_df, test_healthy_df = train_test_split(
-        healthy_runs, test_size=test_healthy_fraction, random_state=seed
+        healthy_runs, test_size=test_healthy_fraction, random_state=seed, stratify=stratify
     )
     test_runs_df = pd.concat([test_healthy_df, faulty_runs], ignore_index=True)
 
@@ -138,6 +152,7 @@ def run_benchmark(
             )
             feats["run_id"] = str(row["run_id"])
             feats["label"] = str(row["label"])
+            feats["operating_setting"] = row.get("operating_setting")
             feats["is_anomaly"] = str(row["label"]) != healthy_label
             frames.append(feats)
         return pd.concat(frames, ignore_index=True)
@@ -162,13 +177,18 @@ def run_benchmark(
     iso_forest.fit(x_train)
     test_windows["pred_isolation_forest"] = iso_forest.predict(x_test) == -1
 
-    def _summarize(pred_col: str) -> Dict[str, Any]:
-        healthy_mask = ~test_windows["is_anomaly"]
-        faulty_mask = test_windows["is_anomaly"]
+    def _summarize(windows: pd.DataFrame, pred_col: str) -> Dict[str, Any]:
+        healthy_mask = ~windows["is_anomaly"]
+        faulty_mask = windows["is_anomaly"]
         healthy_total = int(healthy_mask.sum())
-        healthy_false_alarms = int((test_windows.loc[healthy_mask, pred_col]).sum())
+        healthy_false_alarms = int(windows.loc[healthy_mask, pred_col].sum())
         faulty_total = int(faulty_mask.sum())
-        faulty_detected = int((test_windows.loc[faulty_mask, pred_col]).sum())
+        faulty_detected = int(windows.loc[faulty_mask, pred_col].sum())
+        run_flags = windows.groupby(["run_id", "label"])[pred_col].any().reset_index()
+        counts_by_label = {
+            str(label): {"runs": len(rows), "runs_with_flag": int(rows[pred_col].sum())}
+            for label, rows in run_flags.groupby("label")
+        }
         return {
             "held_out_healthy_windows": healthy_total,
             "held_out_healthy_false_alarms": healthy_false_alarms,
@@ -180,12 +200,23 @@ def run_benchmark(
             "held_out_faulty_detection_rate": (
                 faulty_detected / faulty_total if faulty_total else None
             ),
+            "held_out_runs_by_label": counts_by_label,
+        }
+
+    results = {}
+    for name, pred_col in (("healthy_rms_threshold", "pred_threshold"), ("isolation_forest", "pred_isolation_forest")):
+        results[name] = _summarize(test_windows, pred_col)
+        results[name]["by_operating_setting"] = {
+            str(setting): _summarize(windows, pred_col)
+            for setting, windows in test_windows.groupby("operating_setting")
         }
 
     return {
         "manifest_path": str(manifest_path),
         "units": sorted(manifest_df["unit"].astype(str).unique().tolist()),
-        "sampling_hz": sorted(manifest_df["sampling_hz"].astype(float).unique().tolist()),
+        "sampling_hz": sorted(manifest_df["sampling_hz"].dropna().astype(float).unique().tolist()),
+        "unknown_sampling_hz_runs": int(manifest_df["sampling_hz"].isna().sum()),
+        "value_column": value_column,
         "window_samples": window_samples,
         "hop_samples": hop_samples,
         "feature_names": list(FEATURE_NAMES),
@@ -201,11 +232,9 @@ def run_benchmark(
             "isolation_forest_contamination": contamination,
             "isolation_forest_n_estimators": 100,
             "seed": seed,
+            "stratify_by_setting": stratify_by_setting,
         },
-        "results": {
-            "healthy_rms_threshold": _summarize("pred_threshold"),
-            "isolation_forest": _summarize("pred_isolation_forest"),
-        },
+        "results": results,
     }
 
 
@@ -229,6 +258,8 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--window-samples", type=int, default=1024)
     parser.add_argument("--hop-samples", type=int, default=512)
     parser.add_argument("--seed", type=int, default=42)
+    parser.add_argument("--value-column", type=int, default=0, help="Zero-based waveform column")
+    parser.add_argument("--stratify-by-setting", action="store_true")
     return parser
 
 
@@ -242,6 +273,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             window_samples=args.window_samples,
             hop_samples=args.hop_samples,
             seed=args.seed,
+            value_column=args.value_column,
+            stratify_by_setting=args.stratify_by_setting,
         )
     except (FileNotFoundError, ValueError, OSError) as error:
         print(f"Error: {error}", file=sys.stderr)
