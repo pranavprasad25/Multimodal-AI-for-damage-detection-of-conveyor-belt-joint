@@ -71,6 +71,21 @@ def test_run_pipeline_end_to_end_with_smoke_backend(tmp_path: Path):
     assert record["split"]["counts_per_split"] == {"train": 1, "val": 1, "test": 1}
     assert len(record["training"]["checkpoint_sha256"]) == 64
     assert record["evaluation"]["test_sequences"] == ["seq_03"]
+    assert len(record["evaluation"]["test_split_sha256"]) == 64
     assert record["evaluation"]["metrics"]["precision"] == 1.0
     assert record["evaluation"]["metrics"]["recall"] == 1.0
     assert record["evaluation"]["metrics"]["map50"] == 1.0
+
+
+def test_requires_test_sequence_before_training(tmp_path: Path):
+    subset_dir = _create_three_sequence_subset(tmp_path)
+    (subset_dir / "annotations" / "test" / "coco.json").unlink()
+    checkpoint = tmp_path / "smoke.json"
+
+    with pytest.raises(ValueError, match="requires nonempty train, val, and test splits"):
+        run_pipeline(
+            subset_dir, tmp_path / "yolo", checkpoint, backend="smoke",
+            inspect_dir=tmp_path / "inspect",
+        )
+
+    assert not checkpoint.exists()

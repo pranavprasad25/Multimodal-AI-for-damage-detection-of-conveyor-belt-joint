@@ -25,11 +25,14 @@ from scripts.train_crack_detector import (
     DATASET_VERSION,
     DEFAULT_CHECKPOINT,
     DEFAULT_SMOKE_CHECKPOINT,
+    DEFAULT_WEIGHTS,
     train_detector,
 )
 
 
 DEFAULT_PIPELINE_RECORD = REPO_ROOT / "outputs" / "beltcrack_pipeline_record.json"
+DEFAULT_SMOKE_REPORT = DEFAULT_REPORT_PATH.with_name("beltcrack_smoke_eval_report.json")
+DEFAULT_SMOKE_RECORD = DEFAULT_PIPELINE_RECORD.with_name("beltcrack_smoke_pipeline_record.json")
 
 
 def run_pipeline(
@@ -38,14 +41,16 @@ def run_pipeline(
     checkpoint_path: Path,
     backend: str = "ultralytics",
     inspect_dir: Path = DEFAULT_INSPECT_DIR,
-    report_path: Path = DEFAULT_REPORT_PATH,
-    record_path: Path | None = DEFAULT_PIPELINE_RECORD,
+    report_path: Path | None = None,
+    record_path: Path | None = None,
     imgsz: int = 640,
     seed: int = 42,
     epochs: int = 50,
     batch: int = 16,
     conf_threshold: float = 0.25,
     iou_threshold: float = 0.50,
+    weights: str = DEFAULT_WEIGHTS,
+    review_dir: Path | None = None,
 ) -> dict:
     """Execute inspect -> convert -> split -> train -> evaluate on a staged BeltCrack subset."""
     if not subset_dir.is_dir():
@@ -77,12 +82,19 @@ def run_pipeline(
 
     # 3. Prepare and validate sequence-level splits
     split_manifest = prepare_vision_splits(subset_dir, yolo_dir)
+    counts = split_manifest["counts_per_split"]
+    if not all(counts[split] for split in ("train", "val", "test")):
+        raise ValueError(
+            f"End-to-end evaluation requires nonempty train, val, and test splits: {counts}. "
+            "For a single staged sequence, run scripts.inspect_beltcrack first."
+        )
 
     # 4. Train detector and record checkpoint SHA-256
     train_meta = train_detector(
         yolo_dir=yolo_dir,
         checkpoint_path=checkpoint_path,
         backend=backend,
+        weights=weights,
         imgsz=imgsz,
         seed=seed,
         epochs=epochs,
@@ -96,6 +108,7 @@ def run_pipeline(
         conf_threshold=conf_threshold,
         iou_threshold=iou_threshold,
         report_path=report_path,
+        review_dir=review_dir,
     )
 
     record = {
@@ -127,6 +140,7 @@ def run_pipeline(
             "conf_threshold": eval_report["conf_threshold"],
             "iou_threshold": eval_report["iou_threshold"],
             "test_sequences": eval_report["test_sequences"],
+            "test_split_sha256": eval_report["test_split_sha256"],
             "metrics": eval_report["metrics"],
         },
     }
@@ -144,8 +158,10 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--yolo-dir", type=Path, default=DEFAULT_YOLO_DIR)
     parser.add_argument("--backend", choices=("ultralytics", "smoke"), default="ultralytics")
     parser.add_argument("--checkpoint", type=Path, default=None)
-    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT_PATH)
-    parser.add_argument("--record", type=Path, default=DEFAULT_PIPELINE_RECORD)
+    parser.add_argument("--report", type=Path)
+    parser.add_argument("--record", type=Path)
+    parser.add_argument("--review-dir", type=Path, help="Save annotated evaluation examples in this directory")
+    parser.add_argument("--weights", default=DEFAULT_WEIGHTS)
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--epochs", type=int, default=50)
@@ -165,8 +181,10 @@ def main(argv: list[str] | None = None) -> int:
             yolo_dir=args.yolo_dir,
             checkpoint_path=ckpt,
             backend=args.backend,
-            report_path=args.report,
-            record_path=args.record,
+            report_path=args.report or (DEFAULT_SMOKE_REPORT if args.backend == "smoke" else DEFAULT_REPORT_PATH),
+            record_path=args.record or (DEFAULT_SMOKE_RECORD if args.backend == "smoke" else DEFAULT_PIPELINE_RECORD),
+            review_dir=args.review_dir,
+            weights=args.weights,
             imgsz=args.imgsz,
             seed=args.seed,
             epochs=args.epochs,
@@ -182,7 +200,8 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Split counts: {record['split']['counts_per_split']}")
     print(f"Checkpoint SHA-256: {record['training']['checkpoint_sha256']}")
     print(
-        f"Test metrics: precision={m['precision']:.4f} recall={m['recall']:.4f} mAP@0.50={m['map50']:.4f}"
+        f"Test metrics: precision={m['precision']:.4f} recall={m['recall']:.4f} "
+        f"AP@{record['evaluation']['iou_threshold']:.2f}={m['map50']:.4f}"
     )
     return 0
 

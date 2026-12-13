@@ -10,10 +10,10 @@ This document records the T20/T21 follow-up execution check for **BeltCrack14ks*
 
 ## 2. Reproducible Pipeline Command
 
-Once `BeltCrack14ks` (or an authorized sequence subset) is staged under `../SIH26008-datasets/vision/beltcrack/BeltCrack14ks/`, run:
+For a single authorized sequence, use the [staging guide](beltcrack_staging.md) to inspect its annotations. The full command needs staged train, validation, and test sequences under `../SIH26008-datasets/vision/beltcrack/BeltCrack14ks/`.
 
 ```powershell
-.\.venv\Scripts\python.exe -m scripts.run_beltcrack_pipeline --backend ultralytics --imgsz 640 --seed 42 --epochs 50 --batch 16 --conf 0.25 --iou 0.50
+.\.venv\Scripts\python.exe -m scripts.run_beltcrack_pipeline --backend ultralytics --imgsz 640 --seed 42 --epochs 50 --batch 16 --conf 0.25 --iou 0.50 --review-dir outputs/beltcrack_eval_review
 ```
 
 This executes in order:
@@ -22,6 +22,8 @@ This executes in order:
 3. `scripts/prepare_vision_splits.py` — sequence-disjoint `train`/`val`/`test` manifests and `dataset.yaml`
 4. `scripts/train_crack_detector.py` — detector fine-tuning and SHA-256 checkpoint provenance
 5. `scripts/evaluate_crack_detector.py` — locked unseen-sequence evaluation (`precision`, `recall`, `map50`)
+
+The run record includes the checkpoint and test-list SHA-256. A `--backend smoke` run writes separate default reports so those results can be kept alongside the Ultralytics run.
 
 ## 3. Recorded Results
 
