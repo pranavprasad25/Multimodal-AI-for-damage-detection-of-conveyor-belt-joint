@@ -188,9 +188,9 @@ The team can replay both branches through documented fusion rules and verify beh
   - **Work** Start with documented rules that use sensor evidence, visual evidence, persistence, and availability. Define score direction and warning levels for inspection and preserve high-confidence evidence from either branch.
   - **Done when** Each output includes the contributing evidence and the reason for the alert. Missing or stale input produces an explicit degraded-data status.
 
-- [ ] **T26. Build a labeled simulation suite for fusion edge cases** · [#81](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/81)
+- [x] **T26. Build a labeled simulation suite for fusion edge cases** · [#81](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/81)
   - **Planned owner** Pramit (`pramitm1910-droid`)
-  - **Draft** [Synthetic replay cases](tests/fixtures/fusion_replay_draft.json) · [#81](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/81). Each case represents a separate simulated run. Decisions describe the expected result at the final pass. Run `python -m pytest tests/test_fusion_replay_fixtures.py -q` to check the fixture labels and evidence references while T24 and T25 are pending.
+  - **Fixtures** [Synthetic replay cases](tests/fixtures/fusion_replay_cases.json). Each case is a fixed simulated run with a reason and expected result per pass. Run `python -m pytest tests/test_fusion_replay_fixtures.py -q` to check T24 matching and T25 decisions, reasons, and retained evidence. Results cover inspection logic on constructed examples.
   - **Dependencies** T24, T25
   - **Work** Create minimal replay cases for normal input, sensor-only change, visible damage, missing frames, and conflicting evidence. Mark every synthetic fixture and retain its origin and expected output.
   - **Done when** Tests cover each required branch and missing-input case. Simulation results are reported as checks of alert logic.
