@@ -78,6 +78,7 @@ def validate_replay_record(record: Dict[str, Any]) -> Dict[str, Any]:
     if quality not in VALID_QUALITIES:
         raise ValueError(f"Unsupported quality {quality!r}; expected {sorted(VALID_QUALITIES)}.")
 
+    evidence_ref = _require_nonempty_str(record, "evidence_ref") if record.get("evidence_ref") is not None else None
     captured_dt = _parse_utc_timestamp(record.get("captured_at"), "captured_at")
 
     clock_prov = record.get("clock_provenance")
@@ -104,7 +105,10 @@ def validate_replay_record(record: Dict[str, Any]) -> Dict[str, Any]:
     if evidence is not None and not isinstance(evidence, dict):
         raise ValueError("'evidence' must be null or a JSON object.")
 
-    aligned_dt = captured_dt + timedelta(milliseconds=offset_ms)
+    try:
+        aligned_dt = captured_dt + timedelta(milliseconds=offset_ms)
+    except OverflowError as exc:
+        raise ValueError("Clock offset places the aligned capture time out of range.") from exc
 
     return {
         "modality": modality,
@@ -117,6 +121,7 @@ def validate_replay_record(record: Dict[str, Any]) -> Dict[str, Any]:
         "model_version": model_version,
         "captured_at": captured_dt.isoformat().replace("+00:00", "Z"),
         "aligned_at": aligned_dt,
+        "evidence_ref": evidence_ref,
         "clock_provenance": {
             "clock_mode": clock_mode,
             "clock_domain": clock_domain,
@@ -133,6 +138,9 @@ def _to_branch_payload(rec: Dict[str, Any]) -> Dict[str, Any]:
         "source_id": rec["source_id"],
         "model_version": rec["model_version"],
         "captured_at": rec["captured_at"],
+        "aligned_at": rec["aligned_at"].isoformat(),
+        "clock_provenance": rec["clock_provenance"],
+        "evidence_ref": rec["evidence_ref"],
         "quality": rec["quality"],
         "evidence": rec["evidence"],
     }
@@ -193,7 +201,9 @@ def match_replay_records(
     for s in sensors:
         for v in visions:
             delta_ms = abs((s["aligned_at"] - v["aligned_at"]).total_seconds() * 1000.0)
-            if delta_ms > tolerance_ms:
+            if delta_ms > tolerance_ms and any(
+                s[field] != v[field] for field in ("origin", "dataset_id", "run_id", "pass_id")
+            ):
                 continue
             mismatch_reason: Optional[str] = None
             if s["origin"] != v["origin"]:
