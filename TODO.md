@@ -6,12 +6,12 @@ This checklist tracks all 40 SIH26008 project tasks. Each `T` number identifies 
 
 The issue descriptions record what can start now and which results depend on authorized data or another task.
 
-| Team member | First issue | Second issue |
-| --- | --- | --- |
-| Mithun | [#79](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/79) Train the crack detector | [#82](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/82) Evaluate held-out sequences |
-| Rohit | [#77](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/77) Validate vibration data intake | [#80](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/80) Define synchronized replay records |
-| Pramit | [#76](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/76) Draft paired evaluation protocol | [#81](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/81) Build replay test fixtures |
-| Pranav | [#78](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/78) Define the evidence contract | [#83](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/83) Implement inspection rules |
+| Team member | Next issue |
+| --- | --- |
+| Mithun | [#105](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/105) Export photo detections for replay |
+| Rohit | [#106](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/106) Expand the run-grouped vibration benchmark |
+| Pramit | [#104](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/104) Design the operator dashboard |
+| Pranav | [#103](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/103) Build the local inference and saved-run API |
 
 ## Daily review
 
@@ -19,7 +19,7 @@ The issue descriptions record what can start now and which results depend on aut
 2. Check off the matching item in this file once its completion criteria are met, then close the issue.
 3. Pick the next unchecked task whose dependencies are ready. Open one issue for it, include its `T` number, and assign the teammate who will take it.
 
-The current milestone is a software-only sensor prototype with a real prediction from newly entered values. Image preparation can run in parallel. Keep dashboard and hardware tasks in the backlog until their milestone prerequisites are met.
+The next milestone is a local dashboard and API that can use saved replay evidence. Real camera validation follows BeltCrack staging in [#91](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/91). Start dashboard integration after the dashboard design and API are ready.
 
 ## 01 Dataset audit and setup
 
@@ -194,9 +194,9 @@ The team can replay both branches through documented fusion rules and verify beh
   - **Work** Create minimal replay cases for normal input, sensor-only change, visible damage, missing frames, and conflicting evidence. Mark every synthetic fixture and retain its origin and expected output.
   - **Done when** Tests cover each required branch and missing-input case. Simulation results are reported as checks of alert logic.
 
-- [ ] **T27. Write the real-data evaluation protocol for fusion** · [#76](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/76)
+- [x] **T27. Write the real-data evaluation protocol for fusion** · [#76](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/76)
   - **Planned owner** Pramit (`pramitm1910-droid`)
-  - **Draft** [Paired fusion evaluation protocol](docs/paired_fusion_evaluation_protocol.md) · [#76](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/76)
+  - **Evidence** [Paired fusion evaluation protocol](docs/paired_fusion_evaluation_protocol.md). Measured results depend on paired bench recordings.
   - **Dependencies** T21, T25
   - **Work** Define sensor-only, vision-only, and fused runs over the same future synchronized test recordings. Specify event recall, false alerts per hour, correct joint identification, and lead time to a predefined bench endpoint.
   - **Done when** The protocol defines holdout units and metrics before hardware recordings are collected. The tracker identifies the paired-data evidence needed before claiming that fusion improves results.
@@ -211,7 +211,7 @@ The team can replay both branches through documented fusion rules and verify beh
 
 The local dashboard loads a recorded run and explains the condition output, evidence, and sensor or camera availability.
 
-- [ ] **T29. Design the dashboard views around operator decisions**
+- [ ] **T29. Design the dashboard views around operator decisions** · [#104](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/104)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T16, T21, T28
   - **Work** Define views for joint or run selection, latest condition, defect evidence, sensor trends, and recent alerts. Specify states for unavailable sensors, no detections, and missing model artifacts.
@@ -223,7 +223,7 @@ The local dashboard loads a recorded run and explains the condition output, evid
   - **Work** Store timestamps, source and model versions, condition bands, evidence references, and quality flags locally. Support ordered replay and stable event IDs.
   - **Done when** Replaying a recorded run preserves event order and avoids duplicate events on a retry. Records can be retrieved without an external service.
 
-- [ ] **T31. Expose local inference and saved-run endpoints**
+- [ ] **T31. Expose local inference and saved-run endpoints** · [#103](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/103)
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T28, T30
   - **Work** Implement the minimum API needed to submit a validated sample, retrieve events, and query data availability. Use the shared model pipeline and return validation errors consistently.
