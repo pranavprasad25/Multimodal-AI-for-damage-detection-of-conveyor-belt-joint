@@ -215,6 +215,7 @@ The local dashboard loads a recorded run and explains the condition output, evid
 
 - [ ] **T29. Design the dashboard views around operator decisions** · [#104](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/104)
   - **Planned owner** Pramit (`pramitm1910-droid`)
+  - **Design** [Operator dashboard wireframes, field map, and API handoff](docs/operator_dashboard_design.md).
   - **Dependencies** T16, T21, T28
   - **Work** Define views for joint or run selection, latest condition, defect evidence, sensor trends, and recent alerts. Specify states for unavailable sensors, no detections, and missing model artifacts.
   - **Done when** Wireframes and interaction notes use the fields provided by the replay schema. An operator can find why a warning appeared and which evidence was available.
