@@ -233,8 +233,9 @@ The local dashboard loads a recorded run and explains the condition output, evid
   - **Work** Implement the minimum API needed to submit a validated sample, retrieve events, and query data availability. Use the shared model pipeline and return validation errors consistently.
   - **Done when** The API matches the agreed output schema and covers valid and invalid input examples. Tests verify that the endpoints load real checkpoints where applicable.
 
-- [ ] **T32. Connect the dashboard to replay and the local API**
+- [ ] **T32. Connect the dashboard to replay and the local API** · [#107](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/107)
   - **Planned owner** Pramit (`pramitm1910-droid`)
+  - **Demo** [Launch and exercise the dashboard](docs/local_inspection_api.md#operator-dashboard-demo).
   - **Dependencies** T29, T31
   - **Work** Build the agreed views and display linked vision and sensor evidence when present. Show the originating run, capture time, quality state, and reason alongside each alert.
   - **Done when** A saved scenario appears end-to-end with a clear alert explanation. The interface renders absent or degraded input states clearly.

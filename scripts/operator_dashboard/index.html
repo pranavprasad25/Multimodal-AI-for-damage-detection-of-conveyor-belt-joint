@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conveyor inspection</title>
+  <link rel="stylesheet" href="/dashboard/style.css">
+  <script type="module" src="/dashboard/dashboard.js"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <div><p class="section-label">Saved replay</p><h1>Conveyor inspection</h1></div>
+      <div class="actions"><button id="refresh" type="button">Refresh</button><button id="replay" class="primary" type="button">Replay synthetic demo</button></div>
+    </header>
+    <p id="notice" role="status" aria-live="polite"></p>
+    <button id="retry" type="button" hidden>Retry API connection</button>
+    <section id="workspace" aria-label="Saved inspection runs" hidden>
+      <div class="selectors">
+        <label>Run<select id="run"></select></label>
+        <label>Joint<select id="joint"></select></label>
+        <label>Pass<select id="pass"></select></label>
+      </div>
+      <article id="decision" class="decision" aria-labelledby="condition">
+        <div class="decision-head"><div><p id="context" class="section-label"></p><h2 id="condition" tabindex="-1"></h2></div><span id="availability" class="badge"></span></div>
+        <ul id="reasons"></ul>
+        <dl id="metadata"></dl>
+      </article>
+      <div class="panels">
+        <section><h2>Recent alerts</h2><div id="alerts"></div></section>
+        <section><h2>Sensor history</h2><div id="history"></div></section>
+        <section><h2>Photo evidence</h2><div id="photo"></div></section>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -2,6 +2,19 @@
 
 From the repository root, install the pinned requirements and run `python -m scripts.inspection_api`. The server listens on `http://127.0.0.1:8765` and creates `outputs/inspection.sqlite`. Use `--database` to open an existing replay database. Saved evidence works offline. Fresh operating-state predictions use the official [sensor-v1.0.0 checkpoint](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/releases/tag/sensor-v1.0.0) in `checkpoints/sensor-v1.joblib` (or `--model`). The API verifies its release SHA-256 before loading it.
 
+## Operator dashboard demo
+
+From the repository root, use the project Python environment and start the server with a separate demo database.
+
+~~~sh
+python -m scripts.inspection_api --database outputs/dashboard-demo.sqlite
+~~~
+
+1. Open [the local dashboard](http://127.0.0.1:8765/) and click **Replay synthetic demo**. It submits the bundled saved observations through `/api/samples`. Running it again reuses the same saved passes. The demo needs no model checkpoint.
+2. Select `dashboard-demo` and `joint-07`. The latest pass, `pass-003`, shows **Unavailable data** and the invalid-input reasons. Choose `pass-001` for **Complete data**, the normal sensor reading, and the saved belt illustration.
+3. Open **Inspect · pass-002** from Recent alerts. It selects the exact saved pass and shows **Degraded data**, the vibration warning, the sensor capture time and quality, and the missing camera. The sensor history still includes all three passes for the current joint.
+4. Leave the tab open and stop the server with Ctrl+C. Click **Refresh** and confirm the API-unavailable message appears. Restart with the same database path and click **Retry API connection**. The saved run and its alerts are readable again.
+
 ## Submit and read the dashboard fixture
 
 Run this PowerShell example in a second terminal.

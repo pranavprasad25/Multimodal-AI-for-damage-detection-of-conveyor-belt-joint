@@ -123,6 +123,8 @@ Use the [evidence contract and inspection guide](docs/inspection_fusion.md) to r
 
 Use the [offline replay guide](docs/inspection_replay.md) to combine saved sensor and camera results, inspect decisions, and store ordered events locally.
 
+Open the [operator dashboard demo](docs/local_inspection_api.md#operator-dashboard-demo) to replay the bundled synthetic run and inspect the saved alerts and evidence in a browser.
+
 ## Fresh-clone smoke check
 
 Clone the branch or revision containing this guide into a new directory, then follow the setup commands above in that clone. The expected result is `No broken requirements found.` from pip and a version line for each library from the setup check. Optionally place the original CSV locally and run `--check-data` to verify the dataset separately. The [smoke-check record](docs/setup-smoke-check.md) lists the commands verified and the checks waiting on teammate scripts.

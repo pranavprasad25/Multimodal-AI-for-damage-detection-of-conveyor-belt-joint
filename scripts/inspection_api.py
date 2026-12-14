@@ -15,6 +15,18 @@ from scripts.inspection_store import read_events, save_events
 from scripts.sensor_model import DEFAULT_MODEL, FEATURE_COLUMNS, predict_evidence
 
 
+DASHBOARD_DIR = Path(__file__).with_name("operator_dashboard")
+DASHBOARD_ASSETS = {
+    "/": (DASHBOARD_DIR / "index.html", "text/html; charset=utf-8"),
+    "/dashboard/style.css": (DASHBOARD_DIR / "style.css", "text/css; charset=utf-8"),
+    "/dashboard/dashboard.js": (DASHBOARD_DIR / "dashboard.js", "text/javascript; charset=utf-8"),
+    "/dashboard/demo.json": (
+        DASHBOARD_DIR.parents[1] / "tests/fixtures/replay_sync/dashboard_demo.json",
+        "application/json",
+    ),
+}
+
+
 class ApiError(ValueError):
     def __init__(self, status, message, details=None):
         super().__init__(message)
@@ -140,6 +152,14 @@ def make_server(database, model, evidence_root, port):
                 records = json.loads(self.rfile.read(length), parse_constant=_reject_constant)
                 result = submit(database, model, records)
                 self.send_data(201 if result["storage"]["inserted"] else 200, result)
+                return
+
+            if parts.path in DASHBOARD_ASSETS:
+                path, content_type = DASHBOARD_ASSETS[parts.path]
+                payload = path.read_bytes()
+                if content_type == "application/json":
+                    payload = json.loads(payload)
+                self.send_data(200, payload, content_type)
                 return
 
             events = read_events(database)
