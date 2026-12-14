@@ -262,6 +262,7 @@ The bench demo has synchronized recordings, measured results, a replay fallback,
   - **Done when** Saved frames show a readable joint region at each proposed speed. The recorded evidence links each tested pass to the correct joint or reference marker.
 
 - [ ] **T36. Build the sensor logger and synchronize it with video**
+  - **Fixture and logger** [Capture contract, replay command and timing audit](docs/bench_sensor_log.md). Physical timing validation is tracked in [#109](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/109).
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T24, T34, T35
   - **Work** Log device times, sample sequence numbers, and encoder or reference events from the available sensors. Verify a shared timing event and document observed frame offset and dropped samples.
