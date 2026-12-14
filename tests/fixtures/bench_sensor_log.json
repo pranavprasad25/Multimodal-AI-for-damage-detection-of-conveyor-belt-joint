@@ -1,0 +1,87 @@
+{
+  "origin": "synthetic",
+  "dataset_id": "timing-fixture",
+  "run_id": "run-01",
+  "sensor_source_id": "logger-01",
+  "camera_source_id": "camera-01",
+  "units": {
+    "vibration": "m/s^2"
+  },
+  "clock": {
+    "clock_domain": "camera-clock-01",
+    "references": [
+      {
+        "reference_id": "pulse-start",
+        "sensor_at": "2026-01-01T12:00:00.000Z",
+        "camera_at": "2026-01-01T12:00:00.020Z"
+      },
+      {
+        "reference_id": "pulse-end",
+        "sensor_at": "2026-01-01T12:00:12.000Z",
+        "camera_at": "2026-01-01T12:00:12.022Z"
+      }
+    ]
+  },
+  "samples": [
+    {
+      "sequence": 10,
+      "pass_id": "pass-1",
+      "joint_id": "joint-07",
+      "captured_at": "2026-01-01T12:00:02.970Z",
+      "quality": "valid",
+      "values": {
+        "vibration": 0.1
+      }
+    },
+    {
+      "sequence": 11,
+      "pass_id": "pass-1",
+      "joint_id": "joint-07",
+      "captured_at": "2026-01-01T12:00:03.000Z",
+      "quality": "valid",
+      "values": {
+        "vibration": 0.2
+      }
+    },
+    {
+      "sequence": 13,
+      "pass_id": "pass-2",
+      "joint_id": "joint-07",
+      "captured_at": "2026-01-01T12:00:06.000Z",
+      "quality": "valid",
+      "values": {
+        "vibration": 0.3
+      }
+    },
+    {
+      "sequence": 14,
+      "pass_id": "pass-3",
+      "joint_id": "joint-07",
+      "captured_at": "2026-01-01T12:00:09.000Z",
+      "quality": "invalid",
+      "values": {
+        "vibration": null
+      }
+    }
+  ],
+  "frames": [
+    {
+      "pass_id": "pass-1",
+      "joint_id": "joint-07",
+      "captured_at": "2026-01-01T12:00:03.024Z",
+      "frame_ref": "samples/belt_sample_1.png"
+    },
+    {
+      "pass_id": "pass-2",
+      "joint_id": "joint-07",
+      "captured_at": "2026-01-01T12:00:06.032Z",
+      "frame_ref": "samples/belt_sample_2.png"
+    },
+    {
+      "pass_id": "pass-4",
+      "joint_id": "joint-07",
+      "captured_at": "2026-01-01T12:00:11.000Z",
+      "frame_ref": "samples/belt_sample_1.png"
+    }
+  ]
+}
