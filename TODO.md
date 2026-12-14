@@ -226,7 +226,8 @@ The local dashboard loads a recorded run and explains the condition output, evid
   - **Work** Store timestamps, source and model versions, condition bands, evidence references, and quality flags locally. Support ordered replay and stable event IDs.
   - **Done when** Replaying a recorded run preserves event order and avoids duplicate events on a retry. Records can be retrieved without an external service.
 
-- [ ] **T31. Expose local inference and saved-run endpoints** · [#103](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/103)
+- [x] **T31. Expose local inference and saved-run endpoints** · [#103](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/103)
+  - **API** [Submit a sample and read saved inspection runs](docs/local_inspection_api.md).
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T28, T30
   - **Work** Implement the minimum API needed to submit a validated sample, retrieve events, and query data availability. Use the shared model pipeline and return validation errors consistently.
