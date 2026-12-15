@@ -1,0 +1,7 @@
+run_id,origin,rig_id,sensor_mounting,units,speed_rpm,load_kg,operating_setting,label,recording_quality,split_role,sampling_hz,file_path,sha256
+bench_600_fit,synthetic,bench-conveyor-sim,drive-pulley-axial,m/s^2,600,0,600_rpm_0_kg,healthy,valid,fit,1000,bench_600_fit.csv,625e459e60bffcb6979bbbdd465fde3cdd31dd9602f6de0af86a1053033c1337
+bench_600_tune,synthetic,bench-conveyor-sim,drive-pulley-axial,m/s^2,600,0,600_rpm_0_kg,healthy,valid,tune,1000,bench_600_tune.csv,c50b5707d81bc820a56aad6a7e521b0f1d8843e32d517b5e57f62fe6d7354c71
+bench_600_hold,synthetic,bench-conveyor-sim,drive-pulley-axial,m/s^2,600,0,600_rpm_0_kg,healthy,valid,holdout,1000,bench_600_hold.csv,690598f2c7245cd474ff326d0cae04b62993a07e049995349955356d012c367b
+bench_1200_fit,synthetic,bench-conveyor-sim,drive-pulley-axial,m/s^2,1200,5,1200_rpm_5_kg,healthy,valid,fit,1000,bench_1200_fit.csv,574be2504db580bc1c1ebc720acbcfb8a6f7f4bd787b40693945e8a59727d390
+bench_1200_tune,synthetic,bench-conveyor-sim,drive-pulley-axial,m/s^2,1200,5,1200_rpm_5_kg,healthy,valid,tune,1000,bench_1200_tune.csv,8d6025156e57bce2b881cac9104546f3deed76711b517afd2c23dbcdccf7af31
+bench_1200_hold,synthetic,bench-conveyor-sim,drive-pulley-axial,m/s^2,1200,5,1200_rpm_5_kg,healthy,valid,holdout,1000,bench_1200_hold.csv,22d35588592460903f6b31bfff808eedfccec0b183f340a31201f34d4b551f1f
