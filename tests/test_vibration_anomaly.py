@@ -100,3 +100,37 @@ def test_missing_manifest_exits_nonzero(tmp_path: Path, capsys):
     captured = capsys.readouterr()
     assert exit_code == 1
     assert "Vibration manifest not found" in captured.err
+
+
+def test_multi_channel_and_exclude_manifest(tmp_path: Path):
+    manifest = _write_synthetic_runs(tmp_path)
+    runs = pd.read_csv(manifest)
+    for path in runs["file_path"]:
+        sig = np.loadtxt(tmp_path / path)
+        np.savetxt(tmp_path / path, np.column_stack((np.arange(len(sig)), sig, sig * 0.5)))
+
+    excl_manifest = tmp_path / "excluded.csv"
+    pd.DataFrame(
+        [{"run_id": "other_run", "label": "healthy", "sampling_hz": 12800, "unit": "g", "file_path": "other.csv"}]
+    ).to_csv(excl_manifest, index=False)
+
+    report = run_benchmark(
+        manifest,
+        window_samples=512,
+        hop_samples=512,
+        value_columns=[1, 2],
+        exclude_manifest_path=excl_manifest,
+    )
+    assert report["value_columns"] == [1, 2]
+    assert len(report["feature_names"]) == 8
+    assert report["excluded_baseline_runs_count"] == 1
+    assert report["shared_with_excluded_baseline_count"] == 0
+
+    with pytest.raises(ValueError, match="overlaps with excluded baseline manifest"):
+        run_benchmark(
+            manifest,
+            window_samples=512,
+            hop_samples=512,
+            value_columns=[1, 2],
+            exclude_manifest_path=manifest,
+        )

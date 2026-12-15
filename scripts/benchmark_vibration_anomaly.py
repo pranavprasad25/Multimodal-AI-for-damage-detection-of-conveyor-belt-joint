@@ -68,8 +68,8 @@ def extract_window_features(
     return pd.DataFrame(rows, columns=list(FEATURE_NAMES))
 
 
-def _load_signal(file_path: Path, value_column: int = 0) -> np.ndarray:
-    """Load a numeric 1-D vibration channel from a CSV or whitespace text file."""
+def _load_signals(file_path: Path, value_columns: Sequence[int]) -> Dict[int, np.ndarray]:
+    """Load one or more numeric 1-D vibration channels from a CSV or text file."""
     if not file_path.exists() or not file_path.is_file():
         raise FileNotFoundError(f"Vibration run file not found: {file_path}")
     first_line = ""
@@ -80,14 +80,50 @@ def _load_signal(file_path: Path, value_column: int = 0) -> np.ndarray:
                 break
     sep = "," if "," in first_line else (";" if ";" in first_line else r"\s+")
     df = pd.read_csv(file_path, sep=sep, header=None)
-    if not 0 <= value_column < df.shape[1]:
-        raise ValueError(f"Cannot read column {value_column} from {file_path} ({df.shape[1]} columns).")
-    series = pd.to_numeric(df.iloc[:, value_column], errors="coerce").dropna()
-    if series.empty:
-        raise ValueError(f"No finite numeric samples found in {file_path}")
-    if not np.isfinite(series).all():
-        raise ValueError(f"Non-finite vibration samples in {file_path}")
-    return series.to_numpy(dtype=np.float64)
+    channels: Dict[int, np.ndarray] = {}
+    for col in value_columns:
+        if not 0 <= col < df.shape[1]:
+            raise ValueError(
+                f"Cannot read column {col} from {file_path} ({df.shape[1]} columns)."
+            )
+        series = pd.to_numeric(df.iloc[:, col], errors="coerce").dropna()
+        if series.empty:
+            raise ValueError(f"No finite numeric samples found in {file_path} column {col}")
+        if not np.isfinite(series).all():
+            raise ValueError(f"Non-finite vibration samples in {file_path} column {col}")
+        channels[col] = series.to_numpy(dtype=np.float64)
+    return channels
+
+
+def _extract_multi_channel_features(
+    channels: Dict[int, np.ndarray],
+    value_columns: Sequence[int],
+    window_samples: int,
+    hop_samples: int,
+) -> Tuple[pd.DataFrame, List[str]]:
+    """Extract window features for one or multiple acceleration channels."""
+    if len(value_columns) == 1:
+        col = value_columns[0]
+        feats = extract_window_features(
+            channels[col], window_samples=window_samples, hop_samples=hop_samples
+        )
+        return feats, list(FEATURE_NAMES)
+
+    per_channel_frames: List[pd.DataFrame] = []
+    model_features: List[str] = []
+    rms_cols: List[str] = []
+    for col in value_columns:
+        ch_df = extract_window_features(
+            channels[col], window_samples=window_samples, hop_samples=hop_samples
+        )
+        renamed = ch_df.rename(columns={name: f"ch{col}_{name}" for name in FEATURE_NAMES})
+        per_channel_frames.append(renamed)
+        model_features.extend(list(renamed.columns))
+        rms_cols.append(f"ch{col}_rms")
+
+    combined = pd.concat(per_channel_frames, axis=1)
+    combined["rms"] = np.sqrt(np.mean(np.square(combined[rms_cols].to_numpy()), axis=1))
+    return combined, model_features
 
 
 def run_benchmark(
@@ -101,6 +137,8 @@ def run_benchmark(
     seed: int = 42,
     value_column: int = 0,
     stratify_by_setting: bool = False,
+    value_columns: Optional[Sequence[int]] = None,
+    exclude_manifest_path: Optional[Path] = None,
 ) -> Dict[str, Any]:
     """Run the T15 run-grouped healthy-only threshold and Isolation Forest benchmark."""
     if not manifest_path.exists() or not manifest_path.is_file():
@@ -108,6 +146,10 @@ def run_benchmark(
             f"Vibration manifest not found: {manifest_path}. "
             "See docs/vibration_anomaly_benchmark.md for T15 fallback and staging steps."
         )
+
+    cols = list(value_columns) if value_columns is not None else [value_column]
+    if not cols:
+        raise ValueError("At least one waveform column must be selected.")
 
     manifest_df = pd.read_csv(manifest_path)
     missing_cols = [c for c in REQUIRED_MANIFEST_COLUMNS if c not in manifest_df.columns]
@@ -120,6 +162,25 @@ def run_benchmark(
     recording_paths = manifest_df["file_path"].map(lambda path: (manifest_path.parent / str(path)).resolve())
     if recording_paths.duplicated().any():
         raise ValueError("The same recording file appears under multiple run IDs.")
+
+    excluded_runs_count = 0
+    if exclude_manifest_path is not None:
+        if not exclude_manifest_path.exists() or not exclude_manifest_path.is_file():
+            raise FileNotFoundError(f"Excluded baseline manifest not found: {exclude_manifest_path}")
+        excl_df = pd.read_csv(exclude_manifest_path)
+        excluded_runs_count = len(excl_df)
+        shared_ids = set(manifest_df["run_id"].astype(str)).intersection(
+            set(excl_df["run_id"].astype(str))
+        )
+        excl_paths = set(
+            excl_df["file_path"].map(lambda p: (exclude_manifest_path.parent / str(p)).resolve())
+        )
+        shared_paths = set(recording_paths).intersection(excl_paths)
+        if shared_ids or shared_paths:
+            raise ValueError(
+                f"Manifest overlaps with excluded baseline manifest "
+                f"(shared_run_ids={sorted(shared_ids)}, shared_files={len(shared_paths)})."
+            )
 
     healthy_runs = manifest_df[manifest_df["label"] == healthy_label].copy()
     faulty_runs = manifest_df[manifest_df["label"] != healthy_label].copy()
@@ -141,15 +202,19 @@ def run_benchmark(
     if not train_ids.isdisjoint(test_ids):
         raise AssertionError("Run leakage detected between train and test splits.")
 
+    model_feature_names: List[str] = []
+
     def _window_runs(runs_subset: pd.DataFrame) -> pd.DataFrame:
+        nonlocal model_feature_names
         frames: List[pd.DataFrame] = []
         for row in runs_subset.to_dict(orient="records"):
             raw_path = Path(str(row["file_path"]))
             resolved = raw_path if raw_path.is_absolute() else (manifest_path.parent / raw_path)
-            signal = _load_signal(resolved, value_column=value_column)
-            feats = extract_window_features(
-                signal, window_samples=window_samples, hop_samples=hop_samples
+            channels = _load_signals(resolved, value_columns=cols)
+            feats, feat_names = _extract_multi_channel_features(
+                channels, value_columns=cols, window_samples=window_samples, hop_samples=hop_samples
             )
+            model_feature_names = feat_names
             feats["run_id"] = str(row["run_id"])
             feats["label"] = str(row["label"])
             feats["operating_setting"] = row.get("operating_setting")
@@ -166,8 +231,8 @@ def run_benchmark(
 
     # 2. Isolation Forest (fitted on healthy training runs only)
     scaler = StandardScaler()
-    x_train = scaler.fit_transform(train_windows[list(FEATURE_NAMES)])
-    x_test = scaler.transform(test_windows[list(FEATURE_NAMES)])
+    x_train = scaler.fit_transform(train_windows[model_feature_names])
+    x_test = scaler.transform(test_windows[model_feature_names])
 
     iso_forest = IsolationForest(
         n_estimators=100,
@@ -216,10 +281,13 @@ def run_benchmark(
         "units": sorted(manifest_df["unit"].astype(str).unique().tolist()),
         "sampling_hz": sorted(manifest_df["sampling_hz"].dropna().astype(float).unique().tolist()),
         "unknown_sampling_hz_runs": int(manifest_df["sampling_hz"].isna().sum()),
-        "value_column": value_column,
+        "value_column": cols[0],
+        "value_columns": cols,
         "window_samples": window_samples,
         "hop_samples": hop_samples,
-        "feature_names": list(FEATURE_NAMES),
+        "feature_names": model_feature_names,
+        "excluded_baseline_runs_count": excluded_runs_count,
+        "shared_with_excluded_baseline_count": 0,
         "run_split": {
             "train_healthy_run_ids": sorted(train_ids),
             "test_healthy_run_ids": sorted(test_healthy_df["run_id"].astype(str).tolist()),
@@ -259,6 +327,19 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--hop-samples", type=int, default=512)
     parser.add_argument("--seed", type=int, default=42)
     parser.add_argument("--value-column", type=int, default=0, help="Zero-based waveform column")
+    parser.add_argument(
+        "--value-columns",
+        type=int,
+        nargs="+",
+        default=None,
+        help="One or more zero-based waveform columns (e.g., --value-columns 1 2).",
+    )
+    parser.add_argument(
+        "--exclude-manifest",
+        type=Path,
+        default=None,
+        help="Optional baseline manifest whose run IDs and files must be disjoint from --manifest.",
+    )
     parser.add_argument("--stratify-by-setting", action="store_true")
     return parser
 
@@ -275,6 +356,8 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
             seed=args.seed,
             value_column=args.value_column,
             stratify_by_setting=args.stratify_by_setting,
+            value_columns=args.value_columns,
+            exclude_manifest_path=args.exclude_manifest,
         )
     except (FileNotFoundError, ValueError, OSError) as error:
         print(f"Error: {error}", file=sys.stderr)
