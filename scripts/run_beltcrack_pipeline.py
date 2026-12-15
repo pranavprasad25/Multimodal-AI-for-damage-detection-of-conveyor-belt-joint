@@ -20,6 +20,7 @@ from scripts.inspect_beltcrack import (
     inspect_coco_dataset,
     resolve_subset_dir,
 )
+from scripts.predict_crack import predict_photo
 from scripts.prepare_vision_splits import prepare_vision_splits
 from scripts.train_crack_detector import (
     DATASET_VERSION,
@@ -33,6 +34,8 @@ from scripts.train_crack_detector import (
 DEFAULT_PIPELINE_RECORD = REPO_ROOT / "outputs" / "beltcrack_pipeline_record.json"
 DEFAULT_SMOKE_REPORT = DEFAULT_REPORT_PATH.with_name("beltcrack_smoke_eval_report.json")
 DEFAULT_SMOKE_RECORD = DEFAULT_PIPELINE_RECORD.with_name("beltcrack_smoke_pipeline_record.json")
+DEFAULT_PHOTO_OVERLAY = REPO_ROOT / "outputs" / "beltcrack_photo_overlay.png"
+DEFAULT_SMOKE_PHOTO_OVERLAY = DEFAULT_PHOTO_OVERLAY.with_name("beltcrack_smoke_photo_overlay.png")
 
 
 def run_pipeline(
@@ -51,6 +54,7 @@ def run_pipeline(
     iou_threshold: float = 0.50,
     weights: str = DEFAULT_WEIGHTS,
     review_dir: Path | None = None,
+    overlay_path: Path | None = None,
 ) -> dict:
     """Execute inspect -> convert -> split -> train -> evaluate on a staged BeltCrack subset."""
     if not subset_dir.is_dir():
@@ -111,6 +115,20 @@ def run_pipeline(
         review_dir=review_dir,
     )
 
+    # 6. Run #93 photo-to-crack prediction command on a held-out test image
+    held_out_rel = (yolo_dir / "test.txt").read_text(encoding="utf-8").splitlines()[0].strip()
+    held_out_image = subset_dir / held_out_rel
+    target_overlay = overlay_path or (
+        DEFAULT_SMOKE_PHOTO_OVERLAY if backend == "smoke" else DEFAULT_PHOTO_OVERLAY
+    )
+    photo_result = predict_photo(
+        image_path=held_out_image,
+        checkpoint_path=checkpoint_path,
+        conf=conf_threshold,
+        overlay_path=target_overlay,
+        expected_sha256=train_meta["checkpoint_sha256"],
+    )
+
     record = {
         "dataset_version": DATASET_VERSION,
         "subset_dir": str(subset_dir),
@@ -143,6 +161,15 @@ def run_pipeline(
             "test_split_sha256": eval_report["test_split_sha256"],
             "metrics": eval_report["metrics"],
         },
+        "photo_prediction": {
+            "image": photo_result["image"],
+            "detection_count": photo_result["detection_count"],
+            "detections": photo_result["detections"],
+            "overlay_path": photo_result["overlay_path"],
+            "overlay_produced": bool(
+                photo_result["overlay_path"] and Path(photo_result["overlay_path"]).is_file()
+            ),
+        },
     }
     if record_path is not None:
         record_path.parent.mkdir(parents=True, exist_ok=True)
@@ -161,6 +188,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--report", type=Path)
     parser.add_argument("--record", type=Path)
     parser.add_argument("--review-dir", type=Path, help="Save annotated evaluation examples in this directory")
+    parser.add_argument("--overlay", type=Path, default=None, help="Save #93 photo-prediction overlay image here")
     parser.add_argument("--weights", default=DEFAULT_WEIGHTS)
     parser.add_argument("--imgsz", type=int, default=640)
     parser.add_argument("--seed", type=int, default=42)
@@ -184,6 +212,7 @@ def main(argv: list[str] | None = None) -> int:
             report_path=args.report or (DEFAULT_SMOKE_REPORT if args.backend == "smoke" else DEFAULT_REPORT_PATH),
             record_path=args.record or (DEFAULT_SMOKE_RECORD if args.backend == "smoke" else DEFAULT_PIPELINE_RECORD),
             review_dir=args.review_dir,
+            overlay_path=args.overlay,
             weights=args.weights,
             imgsz=args.imgsz,
             seed=args.seed,
@@ -202,6 +231,11 @@ def main(argv: list[str] | None = None) -> int:
     print(
         f"Test metrics: precision={m['precision']:.4f} recall={m['recall']:.4f} "
         f"AP@{record['evaluation']['iou_threshold']:.2f}={m['map50']:.4f}"
+    )
+    p = record["photo_prediction"]
+    print(
+        f"Photo check (#93): image={p['image']} detections={p['detection_count']} "
+        f"overlay_produced={p['overlay_produced']} ({p['overlay_path']})"
     )
     return 0
 
