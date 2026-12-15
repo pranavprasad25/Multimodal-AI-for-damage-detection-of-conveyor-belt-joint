@@ -63,6 +63,7 @@ def test_run_pipeline_end_to_end_with_smoke_backend(tmp_path: Path):
         inspect_dir=tmp_path / "outputs" / "inspect",
         report_path=tmp_path / "outputs" / "eval_report.json",
         record_path=record_path,
+        overlay_path=tmp_path / "outputs" / "photo_overlay.png",
         imgsz=128,
         seed=42,
     )
@@ -75,6 +76,9 @@ def test_run_pipeline_end_to_end_with_smoke_backend(tmp_path: Path):
     assert record["evaluation"]["metrics"]["precision"] == 1.0
     assert record["evaluation"]["metrics"]["recall"] == 1.0
     assert record["evaluation"]["metrics"]["map50"] == 1.0
+    assert record["photo_prediction"]["detection_count"] == 1
+    assert record["photo_prediction"]["overlay_produced"] is True
+    assert Path(record["photo_prediction"]["overlay_path"]).is_file()
 
 
 def test_requires_test_sequence_before_training(tmp_path: Path):
