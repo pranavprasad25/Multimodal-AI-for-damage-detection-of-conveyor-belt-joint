@@ -29,7 +29,8 @@ def api(tmp_path):
             connection = HTTPConnection(*server.server_address, timeout=10)
             try:
                 body = json.dumps(data) if data is not None else None
-                connection.request("POST" if body is not None else "GET", "/api/" + path, body,
+                route = path if path.startswith("/") else "/api/" + path
+                connection.request("POST" if body is not None else "GET", route, body,
                                         {"Content-Type": "application/json"})
                 response = connection.getresponse()
                 raw = response.read()
@@ -45,6 +46,18 @@ def api(tmp_path):
         server.shutdown()
         thread.join()
         server.server_close()
+
+
+def test_dashboard_assets_serve_the_saved_replay_fixture(api, records):
+    request = api()
+    status, page = request("/")
+    assert status == 200
+    assert b'/dashboard/dashboard.js' in page
+    assert b'/dashboard/style.css' in page
+    assert request("/dashboard/dashboard.js")[0] == 200
+    assert request("/dashboard/style.css")[0] == 200
+    assert request("/dashboard/demo.json") == (200, records)
+    assert request("/dashboard/inspection_api.py")[0] == 404
 
 
 def test_saved_dashboard_and_retries(api, records):
