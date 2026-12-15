@@ -41,6 +41,8 @@ Per-setting breakdown (`--stratify-by-setting`):
 
 **Remaining acquisition blocker:** Individual Mendeley file URLs still return `HTTP 403` (Cloudflare browser challenge), so automated staging relies on HTTP byte-range reads against the publisher's Download All ZIP with per-file SHA-256 verification.
 
+**Row-aligned channel validation (#124):** `_load_signals` validates all selected channels on the exact same source rows (rejecting missing, non-numeric, or non-finite samples with the affected 1-based row and 0-based channel, and rejecting repeated channel selections). Re-running the 54-run `70 N + 150 N` dual-channel benchmark (`--exclude-manifest manifest-110N-three-speeds.csv`) confirmed zero gaps across all 54 recordings and **identical** run splits and metrics (`0/6` healthy, `6/18` faulty-belt, `6/18` unbalanced for RMS; `3/6` healthy, `18/18` faulty-belt, `18/18` unbalanced for Isolation Forest).
+
 ```powershell
 python -m scripts.validate_vibration_intake --manifest "$vibrationData/manifest-70N-150N-blind-holdout.csv" --min-samples 10000 --value-column 2 --allow-unknown-sampling-hz
 python -m scripts.benchmark_vibration_anomaly --manifest "$vibrationData/manifest-70N-150N-blind-holdout.csv" --value-columns 1 2 --stratify-by-setting --exclude-manifest "$vibrationData/manifest-110N-three-speeds.csv" --output "$vibrationData/benchmark-70N-150N-dual-channel.json"

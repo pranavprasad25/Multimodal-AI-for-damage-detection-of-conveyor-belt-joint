@@ -9,7 +9,12 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from scripts.benchmark_vibration_anomaly import extract_window_features, main, run_benchmark
+from scripts.benchmark_vibration_anomaly import (
+    _load_signals,
+    extract_window_features,
+    main,
+    run_benchmark,
+)
 
 
 def _write_synthetic_runs(base_dir: Path) -> Path:
@@ -134,3 +139,45 @@ def test_multi_channel_and_exclude_manifest(tmp_path: Path):
             value_columns=[1, 2],
             exclude_manifest_path=manifest,
         )
+
+
+def test_load_signals_rejects_gaps_at_different_positions(tmp_path: Path):
+    gapped = tmp_path / "gapped.csv"
+    gapped.write_text("0,1,10\n1,,20\n2,3,\n3,4,40\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="row 2, channel 1; row 3, channel 2"):
+        _load_signals(gapped, [1, 2])
+
+
+def test_load_signals_rejects_unequal_missing_counts(tmp_path: Path):
+    unequal = tmp_path / "unequal.csv"
+    unequal.write_text("0,1,10\n1,NaN,20\n2,bad,30\n3,4,inf\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="row 2, channel 1; row 3, channel 1; row 4, channel 2"):
+        _load_signals(unequal, [1, 2])
+
+
+def test_load_signals_and_benchmark_reject_repeated_channels(tmp_path: Path):
+    intact = tmp_path / "intact.csv"
+    intact.write_text("0,1.0,10.0\n1,2.0,20.0\n", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="Duplicate waveform column"):
+        _load_signals(intact, [1, 1])
+
+    manifest = _write_synthetic_runs(tmp_path)
+    with pytest.raises(ValueError, match="Duplicate waveform column"):
+        run_benchmark(manifest, window_samples=512, hop_samples=512, value_columns=[0, 0])
+
+
+def test_load_signals_accepts_intact_single_and_dual_channels(tmp_path: Path):
+    intact = tmp_path / "intact.csv"
+    intact.write_text("0,1.0,10.0\n1,2.0,20.0\n2,3.0,30.0\n", encoding="utf-8")
+
+    single = _load_signals(intact, [1])
+    assert list(single.keys()) == [1]
+    assert np.allclose(single[1], [1.0, 2.0, 3.0])
+
+    dual = _load_signals(intact, [1, 2])
+    assert list(dual.keys()) == [1, 2]
+    assert np.allclose(dual[1], [1.0, 2.0, 3.0])
+    assert np.allclose(dual[2], [10.0, 20.0, 30.0])
