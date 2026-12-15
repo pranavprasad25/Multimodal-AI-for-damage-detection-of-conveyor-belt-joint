@@ -1,1 +1,2 @@
 tests/fixtures/vibration_intake/*.csv text eol=lf
+tests/fixtures/bench_healthy_baseline/*.csv text eol=lf
