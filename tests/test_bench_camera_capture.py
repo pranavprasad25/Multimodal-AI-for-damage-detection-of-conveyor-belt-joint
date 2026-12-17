@@ -45,6 +45,7 @@ def test_capture_record_with_readable_marker_and_crop(tmp_path: Path):
     assert crop_out.is_file()
     assert record["joint_id"] == "joint-a"
     assert record["marker_status"] == "readable"
+    assert record["identity_reason"] == "operator_joint_with_marker"
     assert record["quality"] == "valid"
     assert record["source_id"] == "bench-cam-01"
     assert record["pass_id"] == "pass-001"
@@ -126,3 +127,31 @@ def test_cli_on_saved_sample_frame(tmp_path: Path):
     assert loaded["joint_id"] == "joint-sample-1"
     assert loaded["pass_id"] == "pass-001"
     assert loaded["source_id"] == "bench-cam-01"
+    assert loaded["identity_reason"] == "operator_joint_with_encoder"
+
+
+@pytest.mark.parametrize("scene", ["pixel", "glare", "texture", "edge", "wrong_pass"])
+def test_unverified_identity_is_unknown(tmp_path, scene):
+    src = _write_frame_with_marker(tmp_path / "source.png")
+    image = cv2.imread(str(src))
+    roi = image[10:60, 10:80]
+    if scene == "pixel":
+        roi[:] = 0
+        image[22, 21] = 255
+    elif scene == "glare":
+        roi[:] = 120
+        roi[10:40, 35:65] = 255
+    elif scene == "texture":
+        roi[:] = np.random.default_rng(3).integers(0, 256, roi.shape, dtype=np.uint8)
+    elif scene == "edge":
+        roi[:, :35] = 0
+        roi[:, 35:] = 255
+    cv2.imwrite(str(src), image)
+    record = build_capture_record(
+        src, tmp_path / "crop.png", origin="synthetic", dataset_id="marker-check",
+        run_id="one", pass_id="pass-001", joint_id="J1", source_id="camera",
+        captured_at="2026-01-01T12:00:00Z", encoder_pass=2 if scene == "wrong_pass" else None,
+    )
+    assert record["joint_id"] is None
+    assert record["quality"] == "unknown"
+    assert record["identity_reason"] == ("encoder_pass_mismatch" if scene == "wrong_pass" else "unverified_marker")
