@@ -64,7 +64,8 @@ def test_export_and_replay_preserves_vision_record_without_sensor(tmp_path: Path
     assert record["model_version"].startswith("smoke@")
     assert record["clock_provenance"]["clock_mode"] == "shared_clock"
     assert record["quality"] == "valid"
-    assert record["evidence_ref"] == str(overlay_path)
+    assert record["evidence_ref"] == f"{tmp_path.name}/belt.jpg"
+    assert overlay_path.is_file()
     assert len(record["evidence"]["detections"]) == 1
     box = record["evidence"]["detections"][0]["box"]
     assert all(0.0 <= coord <= 1.0 for coord in box)
@@ -78,7 +79,7 @@ def test_export_and_replay_preserves_vision_record_without_sensor(tmp_path: Path
     assert event["origin"] == origin
     assert event["sensor"]["availability"] == "missing"
     assert event["vision"]["availability"] == "available"
-    assert event["vision"]["reading"]["evidence_ref"] == str(overlay_path)
+    assert event["vision"]["reading"]["evidence_ref"] == record["evidence_ref"]
     assert event["vision"]["reading"]["evidence"]["detections"][0]["label"] == "crack"
 
 
