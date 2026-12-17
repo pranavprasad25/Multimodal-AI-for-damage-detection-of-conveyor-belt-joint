@@ -1,0 +1,164 @@
+[
+  {
+    "origin": "synthetic",
+    "dataset_id": "timing-fixture",
+    "run_id": "run-01",
+    "pass_id": "pass-1",
+    "joint_id": "joint-07",
+    "modality": "sensor",
+    "source_id": "logger-01",
+    "captured_at": "2026-01-01T12:00:03.000Z",
+    "clock_provenance": {
+      "clock_domain": "camera-clock-01",
+      "clock_mode": "offset_corrected",
+      "offset_ms": 20.0
+    },
+    "quality": "valid",
+    "model_version": "synthetic-vibration-v1",
+    "evidence": {
+      "kind": "vibration_anomaly",
+      "score": 0.91
+    },
+    "evidence_ref": "bench_sensor_log.json#sequence-11"
+  },
+  {
+    "modality": "vision",
+    "origin": "synthetic",
+    "dataset_id": "timing-fixture",
+    "run_id": "run-01",
+    "pass_id": "pass-1",
+    "joint_id": "joint-07",
+    "source_id": "camera-01",
+    "model_version": "photo_fixture@3e7c8def93f5",
+    "captured_at": "2026-01-01T12:00:03.024Z",
+    "clock_provenance": {
+      "clock_mode": "shared_clock",
+      "clock_domain": "camera-clock-01",
+      "offset_ms": 0.0
+    },
+    "evidence_ref": "samples/belt_sample_1.png",
+    "quality": "valid",
+    "evidence": {
+      "detections": [
+        {
+          "label": "crack",
+          "confidence": 0.1882,
+          "box": [
+            0.30625,
+            0.372222,
+            0.50625,
+            0.572222
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "origin": "synthetic",
+    "dataset_id": "timing-fixture",
+    "run_id": "run-01",
+    "pass_id": "pass-2",
+    "joint_id": "joint-07",
+    "modality": "sensor",
+    "source_id": "logger-01",
+    "captured_at": "2026-01-01T12:00:06.000Z",
+    "clock_provenance": {
+      "clock_domain": "camera-clock-01",
+      "clock_mode": "offset_corrected",
+      "offset_ms": 20.0
+    },
+    "quality": "valid",
+    "model_version": "synthetic-vibration-v1",
+    "evidence": {
+      "kind": "vibration_anomaly",
+      "score": 0.12
+    },
+    "evidence_ref": "bench_sensor_log.json#sequence-13"
+  },
+  {
+    "modality": "vision",
+    "origin": "synthetic",
+    "dataset_id": "timing-fixture",
+    "run_id": "run-01",
+    "pass_id": "pass-2",
+    "joint_id": "joint-07",
+    "source_id": "camera-01",
+    "model_version": "photo_fixture@3e7c8def93f5",
+    "captured_at": "2026-01-01T12:00:06.032Z",
+    "clock_provenance": {
+      "clock_mode": "shared_clock",
+      "clock_domain": "camera-clock-01",
+      "offset_ms": 0.0
+    },
+    "evidence_ref": "samples/belt_sample_2.png",
+    "quality": "valid",
+    "evidence": {
+      "detections": [
+        {
+          "label": "crack",
+          "confidence": 0.2471,
+          "box": [
+            0.30625,
+            0.413889,
+            0.50625,
+            0.613889
+          ]
+        }
+      ]
+    }
+  },
+  {
+    "origin": "synthetic",
+    "dataset_id": "timing-fixture",
+    "run_id": "run-01",
+    "pass_id": "pass-3",
+    "joint_id": "joint-07",
+    "modality": "sensor",
+    "source_id": "logger-01",
+    "captured_at": "2026-01-01T12:00:09.000Z",
+    "clock_provenance": {
+      "clock_domain": "camera-clock-01",
+      "clock_mode": "offset_corrected",
+      "offset_ms": 20.0
+    },
+    "quality": "valid",
+    "model_version": "synthetic-vibration-v1",
+    "evidence": {
+      "kind": "vibration_anomaly",
+      "score": 0.91
+    },
+    "evidence_ref": "bench_sensor_log.json#sequence-14"
+  },
+  {
+    "modality": "vision",
+    "origin": "synthetic",
+    "dataset_id": "timing-fixture",
+    "run_id": "run-01",
+    "pass_id": "pass-4",
+    "joint_id": "joint-07",
+    "source_id": "camera-01",
+    "model_version": "photo_fixture@3e7c8def93f5",
+    "captured_at": "2026-01-01T12:00:11.000Z",
+    "clock_provenance": {
+      "clock_mode": "shared_clock",
+      "clock_domain": "camera-clock-01",
+      "offset_ms": 0.0
+    },
+    "evidence_ref": "samples/belt_sample_1.png",
+    "quality": "valid",
+    "evidence": {
+      "detections": [
+        {
+          "label": "crack",
+          "confidence": 0.1882,
+          "box": [
+            0.30625,
+            0.372222,
+            0.50625,
+            0.572222
+          ]
+        }
+      ]
+    }
+  }
+]
