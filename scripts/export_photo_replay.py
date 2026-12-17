@@ -42,6 +42,7 @@ def export_photo_replay_record(
     model_version: str | None = None,
     quality: str = "valid",
     evidence_ref: str | None = None,
+    evidence_root: Path | None = None,
     overlay_path: Path | None = None,
     conf: float = 0.25,
     expected_sha256: str | None = None,
@@ -51,6 +52,18 @@ def export_photo_replay_record(
         raise ValueError(f"Unsupported origin {origin!r}; expected {sorted(VALID_ORIGINS)}.")
     if quality not in VALID_QUALITIES:
         raise ValueError(f"Unsupported quality {quality!r}; expected {sorted(VALID_QUALITIES)}.")
+
+    # The dashboard draws boxes itself. Keep the optional annotated copy separate.
+    original = image_path.resolve()
+    samples = (Path(__file__).resolve().parents[1] / "samples").resolve()
+    if evidence_root is None:
+        evidence_root = samples if original.is_relative_to(samples) else original.parent
+    root = evidence_root.resolve()
+    if not root.name or not original.is_relative_to(root):
+        raise ValueError("Choose a named evidence directory containing the original image.")
+    resolved_evidence_ref = evidence_ref or original.relative_to(root.parent).as_posix()
+    if overlay_path and (root.parent / resolved_evidence_ref).resolve() == overlay_path.resolve():
+        raise ValueError("The dashboard evidence reference must point to the original photo.")
 
     pred = predict_photo(
         image_path=image_path,
@@ -77,7 +90,6 @@ def export_photo_replay_record(
     resolved_model_version = model_version or (
         f"{checkpoint_path.stem}@{pred['checkpoint_sha256'][:12]}"
     )
-    resolved_evidence_ref = evidence_ref or pred["overlay_path"] or str(image_path)
 
     record = {
         "modality": "vision",
@@ -120,6 +132,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--offset-ms", type=float, default=0.0)
     parser.add_argument("--quality", choices=sorted(VALID_QUALITIES), default="valid")
     parser.add_argument("--evidence-ref", default=None)
+    parser.add_argument("--evidence-root", type=Path, help="Image directory shared with the local API")
     parser.add_argument("--overlay", type=Path, default=None)
     parser.add_argument("--conf", type=float, default=0.25)
     parser.add_argument("--expected-sha256", default=None)
@@ -143,6 +156,7 @@ def main(argv: list[str] | None = None) -> int:
             model_version=args.model_version,
             quality=args.quality,
             evidence_ref=args.evidence_ref,
+            evidence_root=args.evidence_root,
             overlay_path=args.overlay,
             conf=args.conf,
             expected_sha256=args.expected_sha256,

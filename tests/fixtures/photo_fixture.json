@@ -1,0 +1,8 @@
+{
+  "backend": "smoke",
+  "classes": {"0": "crack"},
+  "imgsz": 128,
+  "seed": 42,
+  "mean_norm_wh": [0.2, 0.2],
+  "train_box_count": 1
+}
