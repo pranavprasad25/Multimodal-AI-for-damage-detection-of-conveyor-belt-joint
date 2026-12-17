@@ -16,7 +16,7 @@ Per [docs/dataset_sources.md](dataset_sources.md) (T02):
 - **Source:** ScienceDB `V1` (`1.0.0`), DOI [`10.57760/sciencedb.31181`](https://doi.org/10.57760/sciencedb.31181), [ScienceDB dataset page](https://www.scidb.cn/en/detail?dataSetId=46e3906e446f4d7bb7e200b72fc4ca98#p2).
 - **License & terms:** **CC BY-SA 4.0** for the dataset; **Apache-2.0** for `UESTC-nnLab/BeltCrack` baseline code. Attribution and ShareAlike apply to dataset derivatives.
 - **Extraction password:** `cv205` (per `UESTC-nnLab/BeltCrack` README).
-- **Published checksums:** None published in ScienceDB JSON-LD metadata or the authors' README; verify archive extraction integrity locally after download.
+- **Published checksums.** Compare all eight full volumes with the MD5 values on the ScienceDB download page before extraction. A partial transfer cannot verify a volume.
 
 ## 2. Storage Plan & Shared Path Convention
 
@@ -45,7 +45,7 @@ Verified against `UESTC-nnLab/BeltCrack` (`model_data/crack.txt` and `vid_map_co
 
 ## 4. Retrieval Status, Blocker & Minimum Authorized Sample
 
-- **Retrieval status.** This checkout has no staged BeltCrack images or annotations. The inspector has been exercised on synthetic COCO fixtures. Inspection of real frames is pending.
+- **Retrieval status.** The [17 December run](beltcrack_run_record.md) covers 112 real frames from partial sequences. A verified complete sequence and full-volume checks remain pending.
 - **Retrieval blocker.** The DOI metadata supplies a landing page and no file URLs. On 13 December 2026 the browser opened the ScienceDB page but showed a blank body where the file controls were expected. The team still needs the matching archive volumes or an authorized sequence with its annotations.
 - **Minimum authorized sample needed to proceed:**
   1. **Full staging:** A teammate downloads the `BeltCrack14ks` multi-part archives via browser from the [ScienceDB record](https://www.scidb.cn/en/detail?dataSetId=46e3906e446f4d7bb7e200b72fc4ca98#p2) and extracts them with password `cv205` into `$CONVEYOR_DATA_DIR/vision/beltcrack/BeltCrack14ks/`.
