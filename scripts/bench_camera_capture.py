@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 from pathlib import Path
 
 import cv2
@@ -23,7 +24,7 @@ def assess_marker_roi(
     marker_roi: tuple[int, int, int, int] = DEFAULT_MARKER_ROI,
     min_contrast: float = DEFAULT_MIN_MARKER_CONTRAST,
 ) -> tuple[str, float]:
-    """Check whether a visual reference marker ROI has sufficient contrast to be readable."""
+    """Check the registered dark-left/light-right marker and its neutral surround."""
     mx, my, mw, mh = marker_roi
     img_h, img_w = frame.shape[:2]
     if mx < 0 or my < 0 or mw <= 0 or mh <= 0 or mx + mw > img_w or my + mh > img_h:
@@ -32,7 +33,21 @@ def assess_marker_roi(
     roi = frame[my : my + mh, mx : mx + mw]
     gray = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
     contrast = float(np.max(gray) - np.min(gray))
-    if contrast < min_contrast:
+    if contrast < min_contrast or mw < 14 or mh < 10:
+        return "unreadable", round(contrast, 2)
+    # The fixture has a two-bar patch with a neutral border on all sides.
+    # Check both the interior and the surround so glare and a plain edge fail.
+    y, x = np.indices(gray.shape)
+    x = (x + 0.5) / mw
+    y = (y + 0.5) / mh
+    interior = (y >= 0.15) & (y < 0.65)
+    left = gray[interior & (x >= 0.10) & (x < 0.46)]
+    right = gray[interior & (x >= 0.54) & (x < 0.90)]
+    border = gray[(y < 0.08) | (y >= 0.78)]
+    dark, light, neutral = (float(np.median(region)) for region in (left, right, border))
+    if (light - dark < min_contrast or min(neutral - dark, light - neutral) < min_contrast / 3
+            or any(np.mean(np.abs(region.astype(float) - center) <= min_contrast / 3) < 0.9
+                   for region, center in ((left, dark), (right, light), (border, neutral)))):
         return "unreadable", round(contrast, 2)
     return "readable", round(contrast, 2)
 
@@ -82,16 +97,23 @@ def build_capture_record(
     blur_score, mean_brightness = measure_blur_and_brightness(crop_output_path)
 
     marker_status, marker_contrast = assess_marker_roi(frame, marker_roi=marker_roi)
-    resolved_joint_id: str | None = None
-    if joint_id is not None and joint_id.strip():
-        if marker_status == "readable" or encoder_pass is not None:
-            resolved_joint_id = joint_id.strip()
-            if encoder_pass is not None and marker_status != "readable":
-                marker_status = "encoder_only"
-        else:
-            resolved_joint_id = None
+    resolved_joint_id = joint_id.strip() if joint_id else None
+    pass_number = re.fullmatch(r"pass-([0-9]+)", pass_id)
+    if encoder_pass is not None and (
+        type(encoder_pass) is not int or not pass_number or int(pass_number[1]) != encoder_pass
+    ):
+        identity_reason = "encoder_pass_mismatch"
+        resolved_joint_id = None
+    elif not resolved_joint_id:
+        identity_reason = "missing_operator_joint"
+        resolved_joint_id = None
     elif marker_status == "readable":
-        marker_status = "missing"
+        identity_reason = "operator_joint_with_marker"
+    elif encoder_pass is not None:
+        identity_reason = "operator_joint_with_encoder"
+    else:
+        identity_reason = "unverified_marker"
+        resolved_joint_id = None
 
     if resolved_joint_id is None or blur_score < DEFAULT_MIN_BLUR_VARIANCE:
         quality = "unknown"
@@ -122,6 +144,7 @@ def build_capture_record(
             "height": marker_roi[3],
         },
         "marker_status": marker_status,
+        "identity_reason": identity_reason,
         "marker_contrast": marker_contrast,
         "encoder_pass": encoder_pass,
         "blur_score": blur_score,
