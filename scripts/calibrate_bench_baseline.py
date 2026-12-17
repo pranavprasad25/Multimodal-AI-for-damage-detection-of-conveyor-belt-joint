@@ -109,14 +109,29 @@ def calibrate_bench_baseline(
         raise ValueError(f"Bench manifest missing required columns: {missing_cols}")
     if df.empty:
         raise ValueError("Bench manifest contains 0 rows.")
+
+    for col in (
+        "run_id",
+        "origin",
+        "rig_id",
+        "sensor_mounting",
+        "units",
+        "operating_setting",
+        "file_path",
+    ):
+        df[col] = df[col].str.strip()
+        if (df[col] == "").any():
+            bad_rows = [int(i) + 1 for i in df.index[df[col] == ""][:5]]
+            raise ValueError(f"Blank '{col}' value(s) at row(s): {bad_rows}.")
+
     if df["run_id"].duplicated().any():
         raise ValueError("Bench manifest contains duplicate run_id entries.")
 
-    resolved_paths = df["file_path"].map(lambda p: (manifest_path.parent / p.strip()).resolve())
+    resolved_paths = df["file_path"].map(lambda p: (manifest_path.parent / p).resolve())
     if resolved_paths.duplicated().any():
         raise ValueError("Bench manifest reuses the same recording file across multiple runs.")
 
-    origins = {v.strip() for v in df["origin"]}
+    origins = set(df["origin"])
     if not origins.issubset(VALID_ORIGINS) or len(origins) != 1:
         raise ValueError(
             f"Bench manifest must have a single valid origin in {sorted(VALID_ORIGINS)}; got {sorted(origins)}."
@@ -124,6 +139,9 @@ def calibrate_bench_baseline(
     origin = next(iter(origins))
 
     has_sha = "sha256" in df.columns
+    parsed_speeds: List[float] = []
+    parsed_loads: List[float] = []
+    parsed_rates: List[float] = []
     for idx, row in enumerate(df.to_dict(orient="records")):
         row_num = idx + 1
         role = row["split_role"].strip()
@@ -143,19 +161,65 @@ def calibrate_bench_baseline(
                 f"Row {row_num} ({row['run_id']}): expected label 'healthy', got {row['label']!r}."
             )
         try:
+            speed = float(row["speed_rpm"].strip())
+            if not math.isfinite(speed) or speed < 0.0:
+                raise ValueError
+        except ValueError as exc:
+            raise ValueError(f"Row {row_num}: invalid speed_rpm {row['speed_rpm']!r}.") from exc
+        try:
+            load = float(row["load_kg"].strip())
+            if not math.isfinite(load) or load < 0.0:
+                raise ValueError
+        except ValueError as exc:
+            raise ValueError(f"Row {row_num}: invalid load_kg {row['load_kg']!r}.") from exc
+        try:
             hz = float(row["sampling_hz"].strip())
             if not math.isfinite(hz) or hz <= 0:
                 raise ValueError
         except ValueError as exc:
             raise ValueError(f"Row {row_num}: invalid sampling_hz {row['sampling_hz']!r}.") from exc
 
-        fpath = manifest_path.parent / row["file_path"].strip()
+        parsed_speeds.append(speed)
+        parsed_loads.append(load)
+        parsed_rates.append(hz)
+
+        fpath = manifest_path.parent / row["file_path"]
         if not fpath.exists():
             raise FileNotFoundError(f"Row {row_num}: recording file not found: {fpath}")
         if has_sha and row["sha256"].strip():
             actual_sha = _compute_sha256(fpath)
             if actual_sha != row["sha256"].strip().lower():
                 raise ValueError(f"Row {row_num}: sha256 mismatch for {fpath}.")
+
+    df["speed_rpm_num"] = parsed_speeds
+    df["load_kg_num"] = parsed_loads
+    df["sampling_hz_num"] = parsed_rates
+
+    # Enforce global unit, rig, sensor mounting, and sample-rate consistency
+    for field_name in ("units", "rig_id", "sensor_mounting"):
+        unique_vals = sorted(df[field_name].unique().tolist())
+        if len(unique_vals) > 1:
+            raise ValueError(
+                f"Incompatible {field_name} values across calibration manifest: {unique_vals}."
+            )
+    unique_rates = sorted(df["sampling_hz_num"].unique().tolist())
+    if len(unique_rates) > 1:
+        raise ValueError(
+            f"Incompatible sampling_hz values across calibration manifest: {unique_rates}."
+        )
+
+    # Enforce consistency of speed and load within each operating_setting
+    for cond, group in df.groupby("operating_setting"):
+        cond_speeds = sorted(group["speed_rpm_num"].unique().tolist())
+        cond_loads = sorted(group["load_kg_num"].unique().tolist())
+        if len(cond_speeds) > 1:
+            raise ValueError(
+                f"Inconsistent speed_rpm values within operating_setting '{cond}': {cond_speeds}."
+            )
+        if len(cond_loads) > 1:
+            raise ValueError(
+                f"Inconsistent load_kg values within operating_setting '{cond}': {cond_loads}."
+            )
 
     # Verify per-condition fit / tune / holdout coverage and disjointness
     fit_ids = set(df.loc[df["split_role"] == "fit", "run_id"])
