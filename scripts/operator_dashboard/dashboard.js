@@ -228,6 +228,13 @@ async function loadPass(id) {
     const branch = event[name];
     const provenance = branch.reading ? ` · ${branch.reading.source_id} · ${branch.reading.model_version}` : "";
     metadata.push([label(name), branchSummary(branch) + provenance]);
+    const reading = branch.reading;
+    if (reading?.evidence_ref) metadata.push([`${label(name)} evidence`, reading.evidence_ref]);
+    if (reading?.clock_provenance) {
+      const clock = reading.clock_provenance;
+      metadata.push([`${label(name)} capture`,
+        `${reading.captured_at} · ${clock.clock_domain} · offset ${clock.offset_ms} ms`]);
+    }
     if (branch.reason) metadata.push([`${label(name)} reason`, branch.reason]);
   }
   if (event.previous_sensor) metadata.push(["Prior sensor evidence", time(event.previous_sensor.captured_at)]);
