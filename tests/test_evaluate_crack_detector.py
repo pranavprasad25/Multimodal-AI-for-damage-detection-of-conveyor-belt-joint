@@ -11,6 +11,7 @@ from scripts.convert_beltcrack_coco_to_yolo import convert_coco_to_yolo
 from scripts.evaluate_crack_detector import (
     box_iou_xyxy,
     compute_detection_metrics,
+    evaluate_split,
     evaluate_on_test_split,
     main,
 )
@@ -152,3 +153,36 @@ def test_cli_evaluate_writes_report_and_review_images(tmp_path: Path):
     assert report["metrics"]["tp"] == 1
     assert report["metrics"]["fp"] == 1
     assert (review_dir / "seq_test" / "frame_0001.jpg").is_file()
+
+
+def test_validation_is_separate_from_test(tmp_path):
+    _, yolo_dir, ckpt = _build_eval_fixture(tmp_path)
+    (yolo_dir / "test.txt").unlink()
+    report = tmp_path / "val.json"
+    assert main(["--split", "val", "--checkpoint", str(ckpt), "--yolo-dir",
+                 str(yolo_dir), "--report", str(report)]) == 0
+    data = json.loads(report.read_text())
+    assert data["split"] == "val" and data["val_sequences"] == ["seq_val"]
+    assert data["val_image_count"] == 1 and "test_sequences" not in data
+    assert data["val_split_sha256"] == sha256_file(yolo_dir / "val.txt")
+    (yolo_dir / "val.txt").write_text("seq_test/frame_0001.jpg\n")
+    with pytest.raises(ValueError, match="shares sequences"):
+        evaluate_split(ckpt, yolo_dir, "val")
+
+
+def test_changed_list_rejected_even_with_same_sequence_and_count(tmp_path):
+    _, yolo_dir, ckpt = _build_eval_fixture(tmp_path)
+    (yolo_dir / "val.txt").write_text("seq_val/frame_0022.jpg\n")
+    with pytest.raises(ValueError, match="Changed val frame list"):
+        evaluate_split(ckpt, yolo_dir, "val")
+    (yolo_dir / "test.txt").write_text("seq_test/../seq_train/secret.jpg\n")
+    with pytest.raises(ValueError, match="Invalid frame path"):
+        evaluate_on_test_split(ckpt, yolo_dir)
+
+
+@pytest.mark.parametrize("label", ["0 0.3", "1 .2 .2 .1 .1", "0 .2 .2 .1 nan", "0 .2 .2 0 .1"])
+def test_invalid_annotation_fails_instead_of_changing_metrics(tmp_path, label):
+    _, yolo_dir, ckpt = _build_eval_fixture(tmp_path)
+    (yolo_dir / "labels/seq_val/frame_0001.txt").write_text(label)
+    with pytest.raises(ValueError, match="frame_0001.txt"):
+        evaluate_split(ckpt, yolo_dir, "val")

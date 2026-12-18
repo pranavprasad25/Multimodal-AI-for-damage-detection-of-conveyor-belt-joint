@@ -3,7 +3,7 @@
 `scripts/freeze_paired_splits.py` validates a versioned T38 paired sensor/video manifest and freezes `train`, `dev`, and `holdout` splits for the [T27 paired fusion evaluation protocol](paired_fusion_evaluation_protocol.md).
 
 > [!IMPORTANT]
-> **Synthetic fixture vs. measured bench recordings:** `tests/fixtures/t38_paired_split_manifest.json` is a **synthetic** fixture (`origin: "synthetic"`, `is_measured_bench_data: false`). Real measured manifests must be populated only after #108, #109, and #110 provide approved paired bench recordings, keeping all raw sensor and video files outside Git.
+> **Synthetic fixture vs. measured bench recordings:** `tests/fixtures/t38_paired_split_manifest.json` is a **synthetic** fixture (`origin: "synthetic"`, `is_measured_bench_data: false`). Real measured manifests must be populated only after #139, #142, and #140 provide approved paired bench recordings, keeping all raw sensor and video files outside Git.
 
 ## Versioned Manifest Fields (`schema_version: 1`)
 
