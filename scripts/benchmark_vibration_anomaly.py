@@ -69,29 +69,50 @@ def extract_window_features(
 
 
 def _load_signals(file_path: Path, value_columns: Sequence[int]) -> Dict[int, np.ndarray]:
-    """Load one or more numeric 1-D vibration channels from a CSV or text file."""
+    """Load one or more numeric 1-D vibration channels aligned on the same source rows."""
     if not file_path.exists() or not file_path.is_file():
         raise FileNotFoundError(f"Vibration run file not found: {file_path}")
+    if len(set(value_columns)) != len(value_columns):
+        raise ValueError(f"Duplicate waveform column(s) selected: {list(value_columns)}.")
+
     first_line = ""
     with file_path.open("r", encoding="utf-8", errors="replace") as handle:
         for line in handle:
             if line.strip():
                 first_line = line
                 break
-    sep = "," if "," in first_line else (";" if ";" in first_line else r"\s+")
-    df = pd.read_csv(file_path, sep=sep, header=None)
+    if not first_line:
+        raise ValueError(f"No samples found in {file_path}.")
+    # The publisher's files are tab delimited. A whitespace regex would
+    # collapse two tabs and silently shift a later channel into the gap.
+    sep = next((s for s in (",", ";", "\t") if s in first_line), r"\s+")
+    df = pd.read_csv(file_path, sep=sep, header=None, dtype=str,
+                     keep_default_na=False, skip_blank_lines=False)
+    if df.empty:
+        raise ValueError(f"No samples found in {file_path}.")
+
     channels: Dict[int, np.ndarray] = {}
+    invalid_locations: List[str] = []
     for col in value_columns:
         if not 0 <= col < df.shape[1]:
             raise ValueError(
                 f"Cannot read column {col} from {file_path} ({df.shape[1]} columns)."
             )
-        series = pd.to_numeric(df.iloc[:, col], errors="coerce").dropna()
-        if series.empty:
-            raise ValueError(f"No finite numeric samples found in {file_path} column {col}")
-        if not np.isfinite(series).all():
-            raise ValueError(f"Non-finite vibration samples in {file_path} column {col}")
-        channels[col] = series.to_numpy(dtype=np.float64)
+        numeric = pd.to_numeric(df.iloc[:, col].str.strip(), errors="coerce")
+        valid_mask = numeric.notna() & np.isfinite(numeric)
+        if not valid_mask.all():
+            bad_rows = [int(idx) + 1 for idx in df.index[~valid_mask][:5]]
+            for r in bad_rows:
+                invalid_locations.append(f"row {r}, channel {col}")
+            continue
+        channels[col] = numeric.to_numpy(dtype=np.float64)
+
+    if invalid_locations:
+        raise ValueError(
+            f"Malformed recording {file_path}: missing, non-numeric, or non-finite sample(s) at "
+            + "; ".join(invalid_locations)
+            + "."
+        )
     return channels
 
 
@@ -150,6 +171,8 @@ def run_benchmark(
     cols = list(value_columns) if value_columns is not None else [value_column]
     if not cols:
         raise ValueError("At least one waveform column must be selected.")
+    if len(set(cols)) != len(cols):
+        raise ValueError(f"Duplicate waveform column(s) selected: {cols}.")
 
     manifest_df = pd.read_csv(manifest_path)
     missing_cols = [c for c in REQUIRED_MANIFEST_COLUMNS if c not in manifest_df.columns]
