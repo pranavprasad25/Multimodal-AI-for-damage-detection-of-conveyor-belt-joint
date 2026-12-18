@@ -48,30 +48,19 @@ def _require_finite_number(
     return val
 
 
-def _canonical_split_sha256(frozen_runs: Sequence[Dict[str, Any]]) -> str:
-    canonical = json.dumps(
-        [
-            {
-                "run_id": r["run_id"],
-                "split_role": r["split_role"],
-                "specimen_id": r["specimen_id"],
-                "session_id": r["session_id"],
-                "sensor_sha256": r["sensor_sha256"],
-                "video_sha256": r["video_sha256"],
-            }
-            for r in sorted(frozen_runs, key=lambda x: x["run_id"])
-        ],
-        sort_keys=True,
-        separators=(",", ":"),
-    )
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+def _file_hash(root: Path, reference: str) -> str:
+    path = (root / reference).resolve()
+    if not path.is_relative_to(root.resolve()) or not path.is_file() or not path.stat().st_size:
+        raise ValueError(f"Missing, empty or out-of-root recording or label: {reference}")
+    with path.open("rb") as stream:
+        return hashlib.file_digest(stream, "sha256").hexdigest()
 
 
-def freeze_paired_splits(manifest: Dict[str, Any]) -> Dict[str, Any]:
+def freeze_paired_splits(manifest: Dict[str, Any], root: Optional[Path] = None) -> Dict[str, Any]:
     """Validate a T38 paired recording manifest and return a frozen split artifact."""
     if not isinstance(manifest, dict):
         raise ValueError("T38 manifest must be a JSON object.")
-    if manifest.get("schema_version") != SCHEMA_VERSION:
+    if type(manifest.get("schema_version")) is not int or manifest["schema_version"] != SCHEMA_VERSION:
         raise ValueError(
             f"Unsupported schema_version {manifest.get('schema_version')!r}; expected {SCHEMA_VERSION}."
         )
@@ -79,6 +68,8 @@ def freeze_paired_splits(manifest: Dict[str, Any]) -> Dict[str, Any]:
     if origin not in VALID_ORIGINS:
         raise ValueError(f"Unsupported origin {origin!r}; expected {sorted(VALID_ORIGINS)}.")
     rig_id = _require_nonempty_str(manifest, "rig_id", "manifest")
+    if origin == "recorded" and root is None:
+        raise ValueError("Recorded splits require the source directory for file verification.")
 
     raw_runs = manifest.get("runs")
     if not isinstance(raw_runs, list) or not raw_runs:
@@ -122,6 +113,16 @@ def freeze_paired_splits(manifest: Dict[str, Any]) -> Dict[str, Any]:
         seen_video_hashes.add(video_sha256)
 
         label_ref = _require_nonempty_str(raw, "label_ref", ctx)
+        if seen_sensor_refs & seen_video_refs or seen_sensor_hashes & seen_video_hashes:
+            raise ValueError(f"{ctx}: recording reused across modalities.")
+        if origin == "recorded":
+            for name, ref, expected in (("sensor", sensor_ref, sensor_sha256),
+                                        ("video", video_ref, video_sha256)):
+                if _file_hash(root, ref) != expected:
+                    raise ValueError(f"{ctx}: {name} file hash mismatch.")
+            label_hash = _file_hash(root, label_ref)
+            if "label_sha256" in raw and label_hash != _require_sha256(raw, "label_sha256", ctx):
+                raise ValueError(f"{ctx}: label file hash mismatch.")
         independent_label = _require_nonempty_str(raw, "independent_label", ctx)
         specimen_id = _require_nonempty_str(raw, "specimen_id", ctx)
         session_id = _require_nonempty_str(raw, "session_id", ctx)
@@ -145,6 +146,7 @@ def freeze_paired_splits(manifest: Dict[str, Any]) -> Dict[str, Any]:
                 "sensor_ref": sensor_ref,
                 "video_ref": video_ref,
                 "label_ref": label_ref,
+                **({"label_sha256": label_hash} if origin == "recorded" else {}),
                 "independent_label": independent_label,
                 "specimen_id": specimen_id,
                 "session_id": session_id,
@@ -187,13 +189,12 @@ def freeze_paired_splits(manifest: Dict[str, Any]) -> Dict[str, Any]:
         role: sorted(r["run_id"] for r in normalized_runs if r["split_role"] == role)
         for role in ("train", "dev", "holdout")
     }
-    return {
+    frozen = {
         "schema_version": SCHEMA_VERSION,
         "protocol": PROTOCOL_NAME,
         "origin": origin,
         "is_measured_bench_data": origin == "recorded",
         "rig_id": rig_id,
-        "split_sha256": _canonical_split_sha256(normalized_runs),
         "split_counts": {k: len(v) for k, v in splits.items()},
         "splits": splits,
         "holdout_groups": {
@@ -202,16 +203,16 @@ def freeze_paired_splits(manifest: Dict[str, Any]) -> Dict[str, Any]:
         },
         "runs": sorted(normalized_runs, key=lambda r: r["run_id"]),
     }
+    canonical = json.dumps(frozen, sort_keys=True, separators=(",", ":"), allow_nan=False)
+    frozen["split_sha256"] = hashlib.sha256(canonical.encode()).hexdigest()
+    return frozen
 
 
-def verify_frozen_split(manifest: Dict[str, Any], frozen_report: Dict[str, Any]) -> bool:
-    """Verify that a manifest produces the exact frozen split_sha256."""
-    recomputed = freeze_paired_splits(manifest)
-    if recomputed["split_sha256"] != frozen_report.get("split_sha256"):
-        raise ValueError(
-            f"Frozen split mismatch: expected {frozen_report.get('split_sha256')}, "
-            f"got {recomputed['split_sha256']}."
-        )
+def verify_frozen_split(manifest: Dict[str, Any], frozen_report: Dict[str, Any],
+                        root: Optional[Path] = None) -> bool:
+    """Compare both the embedded digest and the complete, normalized artifact."""
+    if freeze_paired_splits(manifest, root) != frozen_report:
+        raise ValueError("Frozen split mismatch. Check the manifest, labels and source files.")
     return True
 
 
@@ -234,18 +235,23 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
     try:
-        manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-        frozen = freeze_paired_splits(manifest)
+        manifest = json.loads(args.manifest.read_text(encoding="utf-8-sig"))
+        frozen = freeze_paired_splits(manifest, args.manifest.parent)
         if args.verify is not None:
             expected = json.loads(args.verify.read_text(encoding="utf-8"))
-            verify_frozen_split(manifest, expected)
+            if frozen != expected:
+                raise ValueError("Frozen split mismatch. Check the manifest, labels and source files.")
+        if args.output is not None:
+            if args.output.resolve() in {p.resolve() for p in (args.manifest, args.verify) if p}:
+                raise ValueError("Do not overwrite an input or a frozen reference.")
+            args.output.parent.mkdir(parents=True, exist_ok=True)
+            with args.output.open("x", encoding="utf-8") as stream:
+                json.dump(frozen, stream, indent=2)
+                stream.write("\n")
     except (FileNotFoundError, ValueError, json.JSONDecodeError, OSError) as error:
         print(f"Error: {error}", file=sys.stderr)
         return 1
 
-    if args.output is not None:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(frozen, indent=2) + "\n", encoding="utf-8")
     print(
         f"Froze {frozen['origin']} T38 paired split "
         f"(train={frozen['split_counts']['train']}, dev={frozen['split_counts']['dev']}, "

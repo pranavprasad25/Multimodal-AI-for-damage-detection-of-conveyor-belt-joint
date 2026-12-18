@@ -130,3 +130,16 @@ def test_rejects_inconsistent_speed_within_setting_and_blank_rig(tmp_path: Path)
     df.to_csv(manifest, index=False)
     with pytest.raises(ValueError, match="Blank 'rig_id'"):
         calibrate_bench_baseline(manifest)
+
+
+def test_rejects_renamed_recording_and_missing_samples(tmp_path):
+    manifest = _copy_fixture(tmp_path)
+    df = pd.read_csv(manifest).drop(columns="sha256")
+    df.to_csv(manifest, index=False)
+    hold = tmp_path / "bench_600_hold.csv"
+    hold.write_bytes((tmp_path / "bench_600_fit.csv").read_bytes())
+    with pytest.raises(ValueError, match="recording content reused"):
+        calibrate_bench_baseline(manifest)
+    hold.write_text("1\n\n2\n")
+    with pytest.raises(ValueError, match="row 2, channel 0"):
+        calibrate_bench_baseline(manifest)

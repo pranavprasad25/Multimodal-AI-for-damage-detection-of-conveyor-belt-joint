@@ -107,12 +107,17 @@ estimate for the bench.
 ### Inputs and audit trail
 
 Use the [version 1 scoring manifest](../tests/fixtures/paired_holdout.json)
-as the holdout-only projection of the T38 split. The upstream validator and
-approved recordings in #125 are still pending. Before using recorded data,
-verify the full split there, including specimen/session grouping, file hashes
-and independence from calibration. Retain that manifest with the independent
-labels, clock evidence and the locked checkpoints. The scorer checks the
-projection and cannot verify relationships to omitted training runs.
+as the holdout-only projection of the [T38 split](t38_paired_splits.md).
+The standalone synthetic example is available without a full split. For
+recorded inputs, pass both `--split-manifest <source.json>` and
+`--frozen-split <frozen.json>` to the scoring command. It rechecks source
+files, grouping and every frozen run before replay. Use the frozen
+`split_sha256` at the top of the projection, include every holdout ID exactly
+once and copy each run's `session_id`, `specimen_id` and `label_sha256`.
+Keep the independently reviewed annotations, clock mapping and checkpoint
+hashes with these files. Verification can detect changes to the referenced
+files. A reviewer must still confirm that the reference passes and windows
+were transcribed correctly and that the holdout was kept out of tuning.
 
 - Supply one or more saved capture reports or JSON arrays of branch records.
   The scorer verifies the origin, dataset, holdout run and reference pass IDs

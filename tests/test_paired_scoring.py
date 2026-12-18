@@ -5,6 +5,7 @@ import pytest
 
 from scripts.capture_replay import replay_capture
 from scripts.evaluate_paired import evaluate, main, records_hash
+from scripts.freeze_paired_splits import freeze_paired_splits
 from scripts.paired_scoring import score_run, summarize
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -180,3 +181,32 @@ def test_no_future_pass_or_early_emission(inputs):
     ref["at_s"] = 1
     with pytest.raises(ValueError, match="outside its event window"):
         evaluate(manifest, saved["records"])
+
+
+def test_t38_verified_holdout_integration(inputs, tmp_path):
+    manifest, saved = inputs
+    full = load("t38_paired_split_manifest.json")
+    full["runs"].pop()
+    source = full["runs"][-1]
+    source.update(run_id="run-01", independent_label="synthetic inspection targets")
+    frozen = freeze_paired_splits(full)
+    manifest["split_sha256"] = frozen["split_sha256"]
+    manifest["runs"][0].update(specimen_id=source["specimen_id"], session_id=source["session_id"])
+    paths = [tmp_path / f"{name}.json" for name in ("full", "frozen", "manifest", "saved", "report")]
+    for path, value in zip(paths, (full, frozen, manifest, saved)):
+        path.write_text(json.dumps(value))
+    command = [str(paths[2]), str(paths[3]), "--split-manifest", str(paths[0]),
+               "--frozen-split", str(paths[1]), "--output", str(paths[4])]
+    main(command)
+    report = json.loads(paths[4].read_text())
+    assert len(report["provenance"]["inputs"]) == 4
+    assert report["config"]["split_sha256"] == frozen["split_sha256"]
+    with pytest.raises(ValueError, match="Supply the T38"):
+        evaluate(manifest, saved["records"])
+    manifest["runs"][0]["run_id"] = "syn-pair-01"
+    with pytest.raises(ValueError, match="frozen T38 holdout"):
+        evaluate(manifest, saved["records"], verified_split=frozen)
+    full["runs"][0]["quality"] = "invalid"
+    paths[0].write_text(json.dumps(full))
+    with pytest.raises(SystemExit):
+        main(command)

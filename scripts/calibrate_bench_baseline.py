@@ -19,7 +19,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 import numpy as np
 import pandas as pd
 
-from scripts.benchmark_vibration_anomaly import extract_window_features
+from scripts.benchmark_vibration_anomaly import _load_signals, extract_window_features
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 SCHEMA_VERSION = 1
@@ -57,22 +57,7 @@ def _compute_sha256(path: Path) -> str:
 
 
 def _load_channel(file_path: Path, value_column: int = 0) -> np.ndarray:
-    if not file_path.exists() or not file_path.is_file():
-        raise FileNotFoundError(f"Bench recording not found: {file_path}")
-    first_line = ""
-    with file_path.open("r", encoding="utf-8", errors="replace") as handle:
-        for line in handle:
-            if line.strip():
-                first_line = line
-                break
-    sep = "," if "," in first_line else (";" if ";" in first_line else r"\s+")
-    df = pd.read_csv(file_path, sep=sep, header=None)
-    if not 0 <= value_column < df.shape[1]:
-        raise ValueError(f"Cannot read column {value_column} from {file_path}.")
-    series = pd.to_numeric(df.iloc[:, value_column], errors="coerce").dropna()
-    if series.empty or not np.isfinite(series).all():
-        raise ValueError(f"No finite numeric samples found in {file_path}.")
-    return series.to_numpy(dtype=np.float64)
+    return _load_signals(file_path, [value_column])[value_column]
 
 
 def check_setting_coverage(
@@ -117,6 +102,7 @@ def calibrate_bench_baseline(
         "sensor_mounting",
         "units",
         "operating_setting",
+        "split_role",
         "file_path",
     ):
         df[col] = df[col].str.strip()
@@ -139,6 +125,7 @@ def calibrate_bench_baseline(
     origin = next(iter(origins))
 
     has_sha = "sha256" in df.columns
+    recording_hashes = set()
     parsed_speeds: List[float] = []
     parsed_loads: List[float] = []
     parsed_rates: List[float] = []
@@ -186,10 +173,12 @@ def calibrate_bench_baseline(
         fpath = manifest_path.parent / row["file_path"]
         if not fpath.exists():
             raise FileNotFoundError(f"Row {row_num}: recording file not found: {fpath}")
-        if has_sha and row["sha256"].strip():
-            actual_sha = _compute_sha256(fpath)
-            if actual_sha != row["sha256"].strip().lower():
-                raise ValueError(f"Row {row_num}: sha256 mismatch for {fpath}.")
+        actual_sha = _compute_sha256(fpath)
+        if actual_sha in recording_hashes:
+            raise ValueError(f"Row {row_num}: recording content reused under another name.")
+        recording_hashes.add(actual_sha)
+        if has_sha and row["sha256"].strip() and actual_sha != row["sha256"].strip().lower():
+            raise ValueError(f"Row {row_num}: sha256 mismatch for {fpath}.")
 
     df["speed_rpm_num"] = parsed_speeds
     df["load_kg_num"] = parsed_loads

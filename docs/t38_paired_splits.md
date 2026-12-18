@@ -23,6 +23,25 @@ python -m scripts.freeze_paired_splits tests/fixtures/t38_paired_split_manifest.
 python -m scripts.freeze_paired_splits tests/fixtures/t38_paired_split_manifest.json --verify outputs/t38-frozen-split.json
 ```
 
+Use a new output name for each freeze. Verification compares the complete
+normalized report including source references, labels, quality, conditions,
+origin and rig. Run order is canonical. A manifest change requires a new
+reviewed freeze. Keep the original digest separately with the evaluation log.
+
+For recorded data, put the manifest at the root of the external capture
+directory. Use relative paths for `sensor_ref`, `video_ref` and `label_ref`.
+Both commands read the files, verify sensor and video hashes and include
+the independent label file's SHA-256 in the freeze. If the manifest supplies
+`label_sha256`, that hash is checked too. Missing, empty, changed and
+out-of-root files fail verification. Synthetic fixture paths and hashes
+are examples only and do not require real media.
+
+For T39, copy the verified holdout IDs, group IDs and digests into the
+[scoring projection](paired_fusion_evaluation_protocol.md#inputs-and-audit-trail).
+The integration test in `tests/test_paired_scoring.py` exercises the full
+freeze, verify and replay path and rejects a training run substituted for a
+holdout. Recorded measurements remain pending lab approval and capture.
+
 ## Valid and Rejected Synthetic Cases
 
 - **Valid T38 fixture:** `tests/fixtures/t38_paired_split_manifest.json` freezes `1` train, `1` dev, and `2` holdout runs across disjoint `specimen_id` and `session_id` groups (`split_sha256` verified).
