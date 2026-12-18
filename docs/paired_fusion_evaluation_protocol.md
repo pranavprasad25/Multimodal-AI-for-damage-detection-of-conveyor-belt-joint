@@ -78,6 +78,68 @@ Runs A and B each contribute 3,600 scorable seconds and contain one target event
 | Alert latency | 2 s median, 1/2 measured | 3 s median, 1/2 measured | 2.5 s median from 1 s and 4 s, 2/2 measured |
 | Lead time | +5 s median, 1/2 measured, 1/2 early | +4 s median, 1/2 measured, 1/2 early | +2.5 s median from +6 s and −1 s, 2/2 measured, 1/2 early |
 
+## Run the offline comparison
+
+Run these commands from the repository root. PowerShell's UTF-8 output
+preserves the saved report for reuse. Repeating the first command against
+the same database leaves the four existing events unchanged.
+
+~~~powershell
+python -m scripts.capture_replay tests/fixtures/bench_sensor_log.json tests/fixtures/capture_predictions.json --database outputs/capture-demo.sqlite | Out-File -Encoding utf8 outputs/capture-demo.json
+python -m scripts.evaluate_paired tests/fixtures/paired_holdout.json outputs/capture-demo.json --output outputs/paired-report.json
+python -m pytest -q tests/test_paired_scoring.py
+~~~
+
+The worked A/B example above tests scoring from specified arm outcomes
+(`test_protocol_worked_example`). The commands also exercise the actual
+inspection policy on a separate four-pass **synthetic** capture. It has two
+targets, including one with invalid sensor input and no camera. The nine
+healthy seconds and twelve operating seconds are identical across arms.
+All timestamps below are simulated. These results provide no performance
+estimate for the bench.
+
+| Arm | Matched | Abstentions | Healthy false starts | Correct known joint | Median latency (coverage) | Median lead (coverage) |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Sensor | 1/2 | 2/4 | 0/9 s | 1/1 | 0.25 s (1/2) | +0.50 s (1/1) |
+| Vision | 0/2 | 1/4 | 0/9 s | 0/1 | N/A (0/2) | N/A (0/1) |
+| Fusion | 1/2 | 1/4 | 0/9 s | 1/1 | 0.50 s (1/2) | +0.25 s (1/1) |
+
+### Inputs and audit trail
+
+Use the [version 1 scoring manifest](../tests/fixtures/paired_holdout.json)
+as the holdout-only projection of the T38 split. The upstream validator and
+approved recordings in #125 are still pending. Before using recorded data,
+verify the full split there, including specimen/session grouping, file hashes
+and independence from calibration. Retain that manifest with the independent
+labels, clock evidence and the locked checkpoints. The scorer checks the
+projection and cannot verify relationships to omitted training runs.
+
+- Supply one or more saved capture reports or JSON arrays of branch records.
+  The scorer verifies the origin, dataset, holdout run and reference pass IDs
+  and each modality's model version against `checkpoints`. A capture-only
+  record with unavailable quality is allowed. Each `records_sha256` covers
+  that run's ordered input records using the compact, sorted-key JSON from
+  `scripts.evaluate_paired.records_hash`. Freeze it before evaluation.
+  Rejected capture matches remain in the report. A run with no usable
+  records still needs a pass list and the digest of its empty array.
+- For each run supply the group, operating condition, reference passes in
+  time order, independently marked healthy and operating intervals,
+  exclusions, and target events. Times are in seconds. The scorer removes
+  excluded time from both unions. It counts unmatched episode starts in
+  healthy time for the healthy-hour rate and all unmatched scorable starts
+  for the operating-hour rate. A zero denominator produces JSON null.
+- Pass timing is keyed by arm. An episode start needs `emission_s` on the
+  run clock. The scorer stops if it cannot place the alert in a window.
+  Latency needs a monotonic `scheduled_s` and `delivered_s` pair. Lead time
+  additionally requires a named endpoint, `endpoint_s` and a verified
+  `clock_mapping` with a source. No timing is inferred from replay freshness.
+  Keep labels, endpoint and timing fields out of the branch prediction files.
+- The JSON report includes the command, source and input SHA-256 hashes,
+  checkpoints, frozen policy settings, trace rows and reasons, masked and
+  missing branches, exclusions, per-run and pooled counts, condition summaries
+  and paired rate differences. Medians use all measured matches. The two
+  synthetic examples are too small for uncertainty estimates.
+
 ## Before reporting bench performance
 
 Record the actual locked vision checkpoint and T21 report once the real unseen-sequence evaluation is available. Before scoring, freeze the alert policy and attach the T38 paired-run manifest and independent labels. Retain the T39 traces and per-run counts. Until those artifacts exist, the paired comparison remains pending.

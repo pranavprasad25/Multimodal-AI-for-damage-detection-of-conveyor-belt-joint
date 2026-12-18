@@ -5,6 +5,7 @@ from threading import Thread
 
 import pytest
 
+from scripts.export_photo_replay import export_photo_replay_record
 from scripts.inspection_api import make_server
 from scripts.sensor_model import DEFAULT_MODEL
 
@@ -19,8 +20,8 @@ def records():
 
 @pytest.fixture
 def api(tmp_path):
-    def start(model=DEFAULT_MODEL):
-        server = make_server(tmp_path / "events.db", model, ROOT / "samples", 0)
+    def start(model=DEFAULT_MODEL, evidence_root=ROOT / "samples"):
+        server = make_server(tmp_path / "events.db", model, evidence_root, 0)
         thread = Thread(target=server.serve_forever, daemon=True)
         thread.start()
         servers.append((server, thread))
@@ -58,6 +59,37 @@ def test_dashboard_assets_serve_the_saved_replay_fixture(api, records):
     assert request("/dashboard/style.css")[0] == 200
     assert request("/dashboard/demo.json") == (200, records)
     assert request("/dashboard/inspection_api.py")[0] == 404
+
+
+@pytest.mark.parametrize("confidence, count", [(0.05, 1), (1.0, 0)])
+def test_photo_export_to_dashboard(api, tmp_path, confidence, count):
+    root = tmp_path / "photos"
+    image = root / "nested" / "original.png"
+    image.parent.mkdir(parents=True)
+    image.write_bytes((ROOT / "samples/belt_sample_1.png").read_bytes())
+    request = api(evidence_root=root)
+    overlay = tmp_path / "overlay.png"
+    record = export_photo_replay_record(
+        image, ROOT / "tests/fixtures/photo_fixture.json", origin="synthetic",
+        dataset_id="photos", run_id="demo", pass_id="photo-1", source_id="camera",
+        captured_at="2026-01-01T12:00:00Z", evidence_root=root, overlay_path=overlay,
+        conf=confidence,
+    )
+    assert overlay.is_file()
+    assert record["evidence_ref"] == "photos/nested/original.png"
+    status, result = request("samples", [record])
+    assert status == 201
+    event, = result["events"]
+    assert event["sensor"]["availability"] == "missing"
+    assert len(event["vision"]["reading"]["evidence"]["detections"]) == count
+    path = "events/" + event["event_id"]
+    assert request(path + "/evidence/vision") == (200, image.read_bytes())
+    image.unlink()
+    assert request(path + "/evidence/vision")[0] == 404
+    assert request(path) == (200, event)
+    outside = dict(record, evidence_ref="photos/../overlay.png", pass_id="photo-2")
+    other = request("samples", [outside])[1]["events"][0]
+    assert request("events/" + other["event_id"] + "/evidence/vision")[0] == 404
 
 
 def test_saved_dashboard_and_retries(api, records):
