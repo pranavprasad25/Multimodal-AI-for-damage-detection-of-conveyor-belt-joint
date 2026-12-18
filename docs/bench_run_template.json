@@ -1,0 +1,84 @@
+{
+  "schema_version": 1,
+  "status": "draft",
+  "approval": {
+    "lab": null,
+    "procedure_id": null,
+    "revision": null,
+    "approver": null,
+    "approved_at": null,
+    "evidence_ref": null,
+    "operator": null,
+    "permitted_conditions": null,
+    "stop_criteria": null,
+    "stop_authority": null
+  },
+  "dataset_id": null,
+  "rig_id": null,
+  "run_id": null,
+  "session_id": null,
+  "specimen_id": null,
+  "operating_setting": null,
+  "speed_rpm": null,
+  "load_kg": null,
+  "take": null,
+  "calibration_role": null,
+  "split_role": null,
+  "sensor": {
+    "source_id": null,
+    "mounting": null,
+    "channels": [],
+    "units": {},
+    "sampling_hz": null,
+    "calibration_ref": null
+  },
+  "camera": {
+    "source_id": null,
+    "mounting": null,
+    "lighting": null,
+    "resolution": null,
+    "fps": null,
+    "exposure": null,
+    "gain": null,
+    "crop_box": null,
+    "marker_roi": null,
+    "encoder_reference": null
+  },
+  "clock": {
+    "clock_domain": null,
+    "trigger_source": null,
+    "tolerance_ms": null,
+    "references": [
+      {
+        "purpose": "offset",
+        "reference_id": null,
+        "camera_at": null,
+        "sensor_at": null
+      },
+      {
+        "purpose": "independent_check",
+        "reference_id": null,
+        "camera_at": null,
+        "sensor_at": null
+      }
+    ]
+  },
+  "sensor_ref": null,
+  "sensor_sha256": null,
+  "video_ref": null,
+  "video_sha256": null,
+  "label_ref": null,
+  "label_sha256": null,
+  "independent_label": null,
+  "label_version": null,
+  "observer": null,
+  "proxy": null,
+  "quality": null,
+  "excluded": [],
+  "capture_ref": null,
+  "replay_ref": null,
+  "endpoint": null,
+  "stop_or_exclusion_reason": null,
+  "reviewed_by": null,
+  "reviewed_at": null
+}

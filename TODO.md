@@ -213,7 +213,7 @@ The team can replay both branches through documented fusion rules and verify beh
 
 The local dashboard loads a recorded run and explains the condition output, evidence, and sensor or camera availability.
 
-- [ ] **T29. Design the dashboard views around operator decisions** · [#104](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/104)
+- [x] **T29. Design the dashboard views around operator decisions** · [#104](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/104)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Design** [Operator dashboard wireframes, field map, and API handoff](docs/operator_dashboard_design.md).
   - **Dependencies** T16, T21, T28
@@ -233,7 +233,7 @@ The local dashboard loads a recorded run and explains the condition output, evid
   - **Work** Implement the minimum API needed to submit a validated sample, retrieve events, and query data availability. Use the shared model pipeline and return validation errors consistently.
   - **Done when** The API matches the agreed output schema and covers valid and invalid input examples. Tests verify that the endpoints load real checkpoints where applicable.
 
-- [ ] **T32. Connect the dashboard to replay and the local API** · [#107](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/107)
+- [x] **T32. Connect the dashboard to replay and the local API** · [#107](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/107)
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Demo** [Launch and exercise the dashboard](docs/local_inspection_api.md#operator-dashboard-demo).
   - **Dependencies** T29, T31
@@ -241,6 +241,7 @@ The local dashboard loads a recorded run and explains the condition output, evid
   - **Done when** A saved scenario appears end-to-end with a clear alert explanation. The interface renders absent or degraded input states clearly.
 
 - [ ] **T33. Verify the local demo and recovery paths**
+  - [Clean-checkout results and repeatable recovery test](docs/dashboard_recovery.md). Independent teammate confirmation remains open.
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T28, T32
   - **Work** Check fresh-clone setup, offline replay, missing checkpoints, invalid inputs, and recovery after restarting the local app. Write a short launch checklist and choose a known-good replay recording or fixture.
@@ -251,6 +252,7 @@ The local dashboard loads a recorded run and explains the condition output, evid
 The bench demo has synchronized recordings, measured results, a replay fallback, and a handover another teammate can follow.
 
 - [ ] **T34. Prepare the guarded bench integration and sensor plan**
+  - [Draft inventory, lab approval fields and recording sheet](docs/bench_capture_plan.md). Real rig details and approval remain open.
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T27, T33
   - **Work** Once the team has access to a bench rig, document its available sensors, mounts, operating conditions, and lab-approved test procedure. Choose the observable bench cases and agree on the recorded units and channels.
@@ -276,12 +278,14 @@ The bench demo has synchronized recordings, measured results, a replay fallback,
   - **Done when** The baseline is tied to sensor mounting, units, operating setting, and run manifest. The dashboard can identify operating conditions outside the calibration data.
 
 - [ ] **T38. Collect and label paired bench validation runs**
+  - [Freeze and verify the recording split](docs/t38_paired_splits.md). The synthetic example is verified. Approved recordings remain open.
   - **Planned owner** Rohit (`Rohith-N-M`)
   - **Dependencies** T27, T35, T36, T37
   - **Work** Record synchronized healthy runs and lab-approved known-condition trials with joint IDs and observation notes. Label using independent inspection or known sample conditions, then freeze the holdout recordings.
   - **Done when** The dataset manifest links source files, labels, and split roles for each run. The documentation distinguishes visual proxies and actual observed specimen conditions.
 
 - [ ] **T39. Measure end-to-end detection and joint localization**
+  - [Run the three-way offline comparison](docs/paired_fusion_evaluation_protocol.md#run-the-offline-comparison). Bench results remain open.
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T27, T32, T37, T38
   - **Work** Compare sensor-only, camera-only, and fusion on the same held-out paired runs. Report event recall, false alerts, joint identification, latency, and lead time when a predefined bench endpoint exists.

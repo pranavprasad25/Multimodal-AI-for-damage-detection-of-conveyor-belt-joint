@@ -4,6 +4,9 @@ From the repository root, install the pinned requirements and run `python -m scr
 
 ## Operator dashboard demo
 
+Use the [clean-checkout checklist and test log](dashboard_recovery.md) for
+the offline recovery exercise, including the automated restart test.
+
 From the repository root, use the project Python environment and start the server with a separate demo database.
 
 ~~~sh
