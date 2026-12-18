@@ -83,8 +83,11 @@ def _load_signals(file_path: Path, value_columns: Sequence[int]) -> Dict[int, np
                 break
     if not first_line:
         raise ValueError(f"No samples found in {file_path}.")
-    sep = "," if "," in first_line else (";" if ";" in first_line else r"\s+")
-    df = pd.read_csv(file_path, sep=sep, header=None, dtype=str, keep_default_na=False)
+    # The publisher's files are tab delimited. A whitespace regex would
+    # collapse two tabs and silently shift a later channel into the gap.
+    sep = next((s for s in (",", ";", "\t") if s in first_line), r"\s+")
+    df = pd.read_csv(file_path, sep=sep, header=None, dtype=str,
+                     keep_default_na=False, skip_blank_lines=False)
     if df.empty:
         raise ValueError(f"No samples found in {file_path}.")
 

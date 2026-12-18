@@ -149,6 +149,14 @@ def test_load_signals_rejects_gaps_at_different_positions(tmp_path: Path):
         _load_signals(gapped, [1, 2])
 
 
+@pytest.mark.parametrize("middle", ["1\t\t20", "", "1\tinf\t20"])
+def test_single_channel_does_not_shift_or_drop_missing_rows(tmp_path, middle):
+    path = tmp_path / "waveform.txt"
+    path.write_text(f"0\t1\t10\n{middle}\n2\t3\t30\n")
+    with pytest.raises(ValueError, match="row 2, channel 1"):
+        _load_signals(path, [1])
+
+
 def test_load_signals_rejects_unequal_missing_counts(tmp_path: Path):
     unequal = tmp_path / "unequal.csv"
     unequal.write_text("0,1,10\n1,NaN,20\n2,bad,30\n3,4,inf\n", encoding="utf-8")
