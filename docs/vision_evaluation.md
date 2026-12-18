@@ -5,6 +5,21 @@
 > [!IMPORTANT]
 > **Keep restricted images, weights, and evaluation artifacts outside Git.** Reports write to `outputs/beltcrack_eval_report.json` and review overlays write to `outputs/beltcrack_eval_review/`, both ignored by [.gitignore](../.gitignore).
 
+## Development checks
+
+Use `--split val` while comparing checkpoints or thresholds. This reads
+`val.txt` without reading test images. By default it writes
+`outputs/beltcrack_validation.json` and, if requested, review images in
+`outputs/beltcrack_validation_review/`. Omit the option or use `--split test`
+only for the final evaluation. Use different explicit output paths for
+different runs if you need to keep the results.
+
+New split manifests record SHA-256 values for the exact frame lists. Both
+modes check the selected list against the expected sequences, frame count
+and digest when present. Older manifests lack the digest check. Generate a
+new manifest before freezing the next evaluation. The list digest covers
+paths and ordering, not the bytes of individual images or labels.
+
 ## Reproducible Evaluation Command
 
 Once `BeltCrack14ks` is staged, split, and trained (`checkpoints/beltcrack-yolo-v1.pt`), run:
@@ -24,4 +39,5 @@ Once `BeltCrack14ks` is staged, split, and trained (`checkpoints/beltcrack-yolo-
 | Check | Status | Notes |
 | --- | --- | --- |
 | Metric math, leakage guard, and CLI fixture check (`tests/test_evaluate_crack_detector.py`) | Passed | Verified IoU matching, TP/FP/FN precision/recall/mAP@0.50, overlap rejection using checkpoint metadata, SHA-256 for the checkpoint and test list, and review image rendering on a synthetic fixture. The report identifies the backend. |
-| Real `BeltCrack14ks` unseen-sequence metrics | Pending | Pending real checkpoint from #79 and manual ScienceDB staging per [docs/beltcrack_staging.md](beltcrack_staging.md). Real metrics will be recorded here only after running against the authorized test sequences. |
+| Partial real-data training and validation | Unsuitable for the demo | See the [comparison and previous test failures](beltcrack_run_record.md). The longer run missed 65 of 78 validation boxes. |
+| Complete unseen-sequence metrics | Pending | [#138](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/138) requires [verified staging](beltcrack_staging.md) and a fresh locked test set. |

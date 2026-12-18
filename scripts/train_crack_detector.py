@@ -54,6 +54,14 @@ def _sequence_from_rel_path(rel_path: str) -> str:
     return parts[0]
 
 
+def verify_frame_list_hash(manifest: dict, directory: Path, split: str) -> None:
+    """Support old manifests without hashes, but enforce every hash on new ones."""
+    if "frame_list_sha256" in manifest:
+        hashes = manifest["frame_list_sha256"]
+        if not isinstance(hashes, dict) or hashes.get(split) != sha256_file(directory / f"{split}.txt"):
+            raise ValueError(f"Changed {split} frame list since split preparation.")
+
+
 def verify_training_inputs(yolo_dir: Path) -> dict:
     """Verify split manifest, label discovery, and train/val sequence disjointness."""
     manifest_path = yolo_dir / "split_manifest.json"
@@ -116,6 +124,9 @@ def verify_training_inputs(yolo_dir: Path) -> dict:
                     f"The generated Ultralytics {split_name} list differs from the verified split. "
                     "Run scripts/prepare_vision_splits.py again."
                 )
+
+    for split_name in split_frames:
+        verify_frame_list_hash(manifest, yolo_dir, split_name)
 
     return {
         "manifest": manifest,

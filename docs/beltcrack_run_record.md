@@ -2,11 +2,52 @@
 
 This document records the T20/T21/T22 validation check for **BeltCrack14ks** using the code on `main` ([#87](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/pull/87), [#88](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/pull/88), and [#93](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/93)), orchestrated by [scripts/run_beltcrack_pipeline.py](../scripts/run_beltcrack_pipeline.py).
 
+## 18 December 2026 · Development comparison
+
+**Neither checkpoint is ready for use.** A longer run reduced the number
+of false positives but missed more labeled cracks at the fixed operating
+point. These measurements use the validation set used for model selection.
+They cannot estimate performance on a new conveyor or an unseen sequence.
+The previously examined data42 test frames were excluded from this comparison.
+
+Both runs started from the same YOLOv8n weights and used the 26 training
+frames and 66 validation frames identified below. Each validation run used
+the repository's prediction path at confidence 0.25 and IoU 0.50. The 78
+labeled boxes are on the same 66 frames of data33. Training resolution and
+epoch count changed together, so neither effect is isolated.
+
+| Run | True positives | False positives | Misses | Precision | Recall | F1 | AP@0.50 at the confidence cutoff |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 5 epochs, 320 px | 22 | 276 | 56 | 0.0738 | 0.2821 | 0.1170 | 0.1187 |
+| 20 epochs, 512 px | 13 | 4 | 65 | 0.7647 | 0.1667 | 0.2737 | 0.1667 |
+
+Use the sample preparation instructions below first. The new checkpoint's
+SHA-256 was `b578147aa835b12956664c46f5b5b91aea4c3ce20f69dd2d41ebba39dc26fc5e`.
+Both validation lists had SHA-256
+`f4c6651e6a31d905aa41f169589bba917e915dd471f7a3a43f731dd5acb8b1db`
+on Windows. A fresh training run may produce different weights.
+
+~~~powershell
+$d = 'D:/SIH26008-datasets/vision/beltcrack'
+$env:OMP_NUM_THREADS = '4'
+python -m scripts.train_crack_detector train --yolo-dir "$d/run112/yolo" --checkpoint "$d/dec18-dev/best.pt" --weights "$d/yolov8n.pt" --imgsz 512 --epochs 20 --batch 4 --seed 42
+foreach ($name in 'run112','dec18-dev') {
+    python -m scripts.evaluate_crack_detector --split val --checkpoint "$d/$name/best.pt" --yolo-dir "$d/run112/yolo" --conf 0.25 --iou 0.5 --report "$d/dec18-dev/$name-cli.json"
+}
+~~~
+
+The [archive checker](beltcrack_staging.md#verify-the-publisher-volumes)
+matched all eight expected sizes and MD5 entries to the V1 file catalogue.
+No complete local volume passed verification. Another publisher request
+failed with `curl: (28) Connection timed out after 20011 milliseconds`.
+The partial sample is the only available source here. Reserve fresh,
+complete sequences for a new locked test. Never select thresholds on that test.
+
 ## 17 December 2026 · Partial real-data run
 
 **The checkpoint missed every labeled test box. Keep it out of the operator workflow.**
 This is a reproducibility check on fragments of four sequences. Complete-sequence
-evaluation and verification of the eight full volumes remain pending in #91.
+evaluation and verification of the eight full volumes continue in [#138](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/138).
 
 ### Source and selection
 

@@ -81,6 +81,15 @@ def test_training_rejects_a_stale_ultralytics_split(tmp_path: Path):
         verify_training_inputs(yolo_dir)
 
 
+def test_training_checks_list_digest_even_when_staging_matches(tmp_path):
+    _, yolo_dir, _ = _create_verified_yolo_fixture(tmp_path)
+    for listing in (yolo_dir / "train.txt", yolo_dir / "ultralytics/train.txt"):
+        entries = listing.read_text().splitlines()
+        listing.write_text("\n".join(reversed(entries)) + "\n")
+    with pytest.raises(ValueError, match="Changed train frame list"):
+        verify_training_inputs(yolo_dir)
+
+
 def test_smoke_train_and_independent_predict_returns_crack(tmp_path: Path):
     _, yolo_dir, held_out = _create_verified_yolo_fixture(tmp_path)
     ckpt = tmp_path / "checkpoints" / "beltcrack-smoke-v1.json"

@@ -36,6 +36,23 @@ Stage archives and extracted files strictly outside the repository clone:
 
 - **Archive parts and space.** The team's source inventory lists eight RAR volumes for `BeltCrack14ks` (about 15 GiB combined). Select all eight volumes for this subset in ScienceDB and retain their original names together in `_archives/`. The 21-file figure on the DOI record includes both subsets. Budget roughly 30 GiB to start, then check the unpacked size reported by the archive tool before extraction. Test all volumes together using the first volume and the authors' password. [ScienceDB record](https://doi.org/10.57760/sciencedb.31181)
 
+### Verify the publisher volumes
+
+Use the original filenames from the [ScienceDB V1 file list](https://www.scidb.cn/en/detail?dataSetId=46e3906e446f4d7bb7e200b72fc4ca98#p2).
+The verifier checks each volume's exact size and compares its MD5 with the
+published transfer checksum. It also reports a local SHA-256. Incomplete
+chunks cannot satisfy this check. The command returns a nonzero exit code
+when any volume is missing, truncated or corrupt.
+
+~~~powershell
+python -m scripts.verify_beltcrack_archives "$env:CONVEYOR_DATA_DIR/vision/beltcrack/_archives"
+~~~
+
+After all eight pass, test the archive set with the publisher's extraction
+instructions and inspect one complete annotated sequence before full staging.
+The [partial sample run](beltcrack_run_record.md) records what was actually
+available. Do not label sample fragments as complete sequences.
+
 ## 3. Expected Category Names & Annotation Schema
 
 Verified against `UESTC-nnLab/BeltCrack` (`model_data/crack.txt` and `vid_map_coco.py`):

@@ -1,4 +1,4 @@
-"""Evaluate a trained BeltCrack checkpoint on locked unseen test sequences."""
+"""Evaluate a trained BeltCrack checkpoint on the validation or test split."""
 
 import argparse
 import json
@@ -8,11 +8,13 @@ import cv2
 
 from scripts.convert_beltcrack_coco_to_yolo import DEFAULT_OUTPUT_DIR as DEFAULT_YOLO_DIR
 from scripts.inspect_beltcrack import REPO_ROOT
+from scripts.prepare_vision_splits import read_yolo_boxes
 from scripts.train_crack_detector import (
     DATASET_VERSION,
     DEFAULT_CHECKPOINT,
     load_crack_predictor,
     sha256_file,
+    verify_frame_list_hash,
 )
 
 
@@ -40,19 +42,9 @@ def box_iou_xyxy(box_a: list[float], box_b: list[float]) -> float:
 
 
 def _yolo_file_to_xyxy(label_path: Path, img_w: int, img_h: int) -> list[list[float]]:
-    if not label_path.is_file():
-        raise FileNotFoundError(f"Missing ground-truth label file: {label_path}")
-
     boxes: list[list[float]] = []
-    for line in label_path.read_text(encoding="utf-8").splitlines():
-        parts = line.strip().split()
-        if len(parts) != 5:
-            continue
-        _, cx_s, cy_s, nw_s, nh_s = parts
-        cx = float(cx_s) * img_w
-        cy = float(cy_s) * img_h
-        bw = float(nw_s) * img_w
-        bh = float(nh_s) * img_h
+    for x, y, w, h in read_yolo_boxes(label_path, {0}):
+        cx, cy, bw, bh = x * img_w, y * img_h, w * img_w, h * img_h
         boxes.append([cx - bw / 2.0, cy - bh / 2.0, cx + bw / 2.0, cy + bh / 2.0])
     return boxes
 
@@ -184,12 +176,31 @@ def evaluate_on_test_split(
     review_dir: Path | None = None,
     max_review_samples: int = 5,
 ) -> dict:
-    """Evaluate a checkpoint on locked unseen test sequences from split_manifest.json."""
+    """Preserve the test-only entry point used by the end-to-end runner."""
+    return evaluate_split(checkpoint_path, yolo_dir, "test", conf_threshold, iou_threshold,
+                          report_path, review_dir, max_review_samples)
+
+
+def evaluate_split(
+    checkpoint_path: Path,
+    yolo_dir: Path,
+    split: str,
+    conf_threshold: float = 0.25,
+    iou_threshold: float = 0.50,
+    report_path: Path | None = None,
+    review_dir: Path | None = None,
+    max_review_samples: int = 5,
+) -> dict:
+    """Read only the chosen frame list and keep development results distinct."""
+    if split not in ("val", "test"):
+        raise ValueError("Choose val or test.")
+    if not 0 <= conf_threshold <= 1 or not 0 < iou_threshold <= 1:
+        raise ValueError("Invalid confidence or IoU threshold.")
     manifest_path = yolo_dir / "split_manifest.json"
-    test_txt = yolo_dir / "test.txt"
-    if not manifest_path.is_file() or not test_txt.is_file():
+    listing = yolo_dir / f"{split}.txt"
+    if not manifest_path.is_file() or not listing.is_file():
         raise FileNotFoundError(
-            f"Missing split_manifest.json or test.txt in {yolo_dir}. "
+            f"Missing split_manifest.json or {listing.name} in {yolo_dir}. "
             "Run scripts/prepare_vision_splits.py first."
         )
     if not checkpoint_path.is_file():
@@ -197,11 +208,13 @@ def evaluate_on_test_split(
 
     manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
     subset_dir = Path(manifest["subset_dir"])
-    test_frames = [l.strip() for l in test_txt.read_text(encoding="utf-8").splitlines() if l.strip()]
-    if not test_frames:
-        raise ValueError(f"Locked test split {test_txt} is empty.")
-    if len(set(test_frames)) != len(test_frames):
-        raise ValueError(f"Duplicate frames in locked test split: {test_txt}")
+    frames = [line.strip() for line in listing.read_text(encoding="utf-8").splitlines() if line.strip()]
+    if not frames:
+        raise ValueError(f"Locked {split} split {listing} is empty.")
+    if any(Path(name).anchor or ".." in Path(name).parts or len(Path(name).parts) < 2 for name in frames):
+        raise ValueError(f"Invalid frame path in {listing}")
+    if len({Path(name) for name in frames}) != len(frames):
+        raise ValueError(f"Duplicate frames in locked {split} split: {listing}")
 
     train_seqs = set(manifest.get("sequences_per_split", {}).get("train", []))
     val_seqs = set(manifest.get("sequences_per_split", {}).get("val", []))
@@ -214,23 +227,28 @@ def evaluate_on_test_split(
             raise ValueError(f"Checkpoint SHA-256 does not match {meta_path}")
         train_seqs.update(metadata.get("split_sequences", {}).get("train", []))
         val_seqs.update(metadata.get("split_sequences", {}).get("val", []))
-    test_seqs = {Path(rel).parts[0] for rel in test_frames}
-    leaked = sorted(test_seqs.intersection(train_seqs.union(val_seqs)))
+    sequences = {Path(rel).parts[0] for rel in frames}
+    forbidden = val_seqs if split == "test" else set(manifest["sequences_per_split"]["test"])
+    leaked = sorted(sequences.intersection(train_seqs.union(forbidden)))
     if leaked:
-        raise ValueError(f"Test split shares sequences with train/val: {leaked}")
+        raise ValueError(f"{split} split shares sequences with another split: {leaked}")
+    if (sequences != set(manifest["sequences_per_split"][split])
+            or len(frames) != manifest["counts_per_split"][split]):
+        raise ValueError(f"{listing.name} disagrees with the split manifest.")
+    verify_frame_list_hash(manifest, yolo_dir, split)
 
     gt_by_image: dict[str, list[list[float]]] = {}
     preds_by_image: dict[str, list[dict]] = {}
     labels_root = Path(manifest.get("yolo_dir", yolo_dir)) / "labels"
     predict = load_crack_predictor(checkpoint_path)
 
-    for rel in test_frames:
+    for rel in frames:
         img_path = subset_dir / rel
         if not img_path.is_file():
-            raise FileNotFoundError(f"Missing test image: {img_path}")
+            raise FileNotFoundError(f"Missing {split} image: {img_path}")
         frame = cv2.imread(str(img_path))
         if frame is None:
-            raise ValueError(f"Unreadable test image: {img_path}")
+            raise ValueError(f"Unreadable {split} image: {img_path}")
         img_h, img_w = frame.shape[:2]
 
         lbl_path = (labels_root / rel).with_suffix(".txt")
@@ -270,12 +288,13 @@ def evaluate_on_test_split(
         "checkpoint_path": str(checkpoint_path),
         "checkpoint_sha256": checkpoint_hash,
         "backend": metadata.get("backend", "smoke" if checkpoint_path.suffix == ".json" else "ultralytics"),
-        "test_split_sha256": sha256_file(test_txt),
+        "split": split,
+        f"{split}_split_sha256": sha256_file(listing),
         "yolo_dir": str(yolo_dir),
         "conf_threshold": conf_threshold,
         "iou_threshold": iou_threshold,
-        "test_sequences": sorted(test_seqs),
-        "test_image_count": len(test_frames),
+        f"{split}_sequences": sorted(sequences),
+        f"{split}_image_count": len(frames),
         "metrics": metrics,
     }
     if report_path is not None:
@@ -291,13 +310,19 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--yolo-dir", type=Path, default=DEFAULT_YOLO_DIR)
     parser.add_argument("--conf", type=float, default=0.25)
     parser.add_argument("--iou", type=float, default=0.50)
-    parser.add_argument("--report", type=Path, default=DEFAULT_REPORT_PATH)
+    parser.add_argument("--split", choices=("val", "test"), default="test")
+    parser.add_argument("--report", type=Path)
     parser.add_argument("--save-review-images", action="store_true")
-    parser.add_argument("--review-dir", type=Path, default=DEFAULT_REVIEW_DIR)
+    parser.add_argument("--review-dir", type=Path)
     args = parser.parse_args(argv)
+    if args.report is None:
+        args.report = DEFAULT_REPORT_PATH if args.split == "test" else DEFAULT_REPORT_PATH.with_name("beltcrack_validation.json")
+    if args.review_dir is None:
+        args.review_dir = DEFAULT_REVIEW_DIR if args.split == "test" else DEFAULT_REVIEW_DIR.with_name("beltcrack_validation_review")
 
     try:
-        report = evaluate_on_test_split(
+        report = evaluate_split(
+            split=args.split,
             checkpoint_path=args.checkpoint,
             yolo_dir=args.yolo_dir,
             conf_threshold=args.conf,
@@ -313,8 +338,9 @@ def main(argv: list[str] | None = None) -> int:
     print(f"Checkpoint SHA-256: {report['checkpoint_sha256']}")
     print(f"Thresholds: conf={report['conf_threshold']} iou={report['iou_threshold']}")
     print(
-        f"Test sequences: {report['test_sequences']} ({report['test_image_count']} images) | "
-        f"Precision={m['precision']:.4f} Recall={m['recall']:.4f} mAP@0.50={m['map50']:.4f}"
+        f"{args.split} sequences: {report[args.split + '_sequences']} "
+        f"({report[args.split + '_image_count']} images) | "
+        f"Precision={m['precision']:.4f} Recall={m['recall']:.4f} mAP@{args.iou:.2f}={m['map50']:.4f}"
     )
     print(f"Report written to: {args.report}")
     return 0

@@ -1,6 +1,7 @@
 """Prepare sequence-level vision splits and dataset config for BeltCrack YOLO training."""
 
 import argparse
+import hashlib
 import json
 import shutil
 from pathlib import Path
@@ -32,10 +33,12 @@ def _load_valid_class_ids(yolo_dir: Path) -> set[int]:
     return set(range(len(classes)))
 
 
-def _validate_label_file(label_path: Path, valid_class_ids: set[int]) -> None:
+def read_yolo_boxes(label_path: Path, valid_class_ids: set[int]) -> list[list[float]]:
+    """Read normalized center, width and height, rejecting invalid annotations."""
     if not label_path.is_file():
         raise FileNotFoundError(f"Missing YOLO label file: {label_path}")
 
+    boxes = []
     for line_no, raw_line in enumerate(label_path.read_text(encoding="utf-8").splitlines(), start=1):
         stripped = raw_line.strip()
         if not stripped:
@@ -56,6 +59,10 @@ def _validate_label_file(label_path: Path, valid_class_ids: set[int]) -> None:
             )
         if any(not 0.0 <= v <= 1.0 for v in coords):
             raise ValueError(f"Out-of-bounds YOLO coords at {label_path}:{line_no}: {coords}")
+        if coords[2] == 0 or coords[3] == 0:
+            raise ValueError(f"Empty YOLO box at {label_path}:{line_no}")
+        boxes.append(coords)
+    return boxes
 
 
 def _collect_author_splits(subset_dir: Path) -> dict[str, list[str]] | None:
@@ -215,7 +222,7 @@ def prepare_vision_splits(
             if not (subset_dir / normalized_rel).is_file():
                 raise FileNotFoundError(f"Missing {split} image file: {subset_dir / normalized_rel}")
             label_path = (labels_root / normalized_rel).with_suffix(".txt")
-            _validate_label_file(label_path, valid_class_ids)
+            read_yolo_boxes(label_path, valid_class_ids)
 
         sequences_per_split[split] = sorted(split_seqs)
 
@@ -239,6 +246,10 @@ def prepare_vision_splits(
         "split_source": split_source,
         "sequences_per_split": sequences_per_split,
         "counts_per_split": counts_per_split,
+        "frame_list_sha256": {
+            split: hashlib.sha256((out_dir / f"{split}.txt").read_bytes()).hexdigest()
+            for split in SPLIT_NAMES
+        },
         "dataset_yaml": dataset_yaml.resolve().as_posix(),
         "ultralytics_layout": 1,
         "checks": {

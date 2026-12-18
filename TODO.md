@@ -4,14 +4,14 @@ This checklist tracks all 40 SIH26008 project tasks. Each `T` number identifies 
 
 ## Current assignments
 
-The issue descriptions record what can start now and which results depend on authorized data or another task.
+The 18 December handover preserves the open acceptance checks from the previous round. The issue descriptions distinguish work that can start offline from checks requiring an independent operator, verified data or lab approval.
 
-| Team member | Next issue |
-| --- | --- |
-| Mithun | [#105](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/105) Export photo detections for replay |
-| Rohit | [#106](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/106) Expand the run-grouped vibration benchmark |
-| Pramit | [#104](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/104) Design the operator dashboard |
-| Pranav | [#103](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/103) Build the local inference and saved-run API |
+| Team member | First assignment | Second assignment |
+| --- | --- | --- |
+| Pramit | [#136](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/136) Package the offline demo and verify a second operator can run it | [#137](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/137) Record the actual rig inventory, lab approval and run register |
+| Mithun | [#138](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/138) Verify complete BeltCrack sequences and measure missed cracks | [#139](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/139) Audit joint identification and camera coverage per setting |
+| Rohit | [#140](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/140) Calibrate healthy runs and check unsupported settings | [#141](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/141) Freeze a reviewed, paired recording set |
+| Pranav | [#142](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/142) Measure clock drift and unusable sensor windows | [#143](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/143) Compare sensor, camera and fusion results and decide demo readiness |
 
 ## Daily review
 
@@ -19,7 +19,7 @@ The issue descriptions record what can start now and which results depend on aut
 2. Check off the matching item in this file once its completion criteria are met, then close the issue.
 3. Pick the next unchecked task whose dependencies are ready. Open one issue for it, include its `T` number, and assign the teammate who will take it.
 
-The next milestone is a local dashboard and API that can use saved replay evidence. Real camera validation follows BeltCrack staging in [#91](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/91). Start dashboard integration after the dashboard design and API are ready.
+The [offline dashboard rehearsal](docs/dashboard_recovery.md) passed. A second operator still needs to repeat it. Use the [bench plan](docs/bench_capture_plan.md) to collect lab approval before any physical capture. Complete the camera and timing checks before calibration, then freeze the paired runs before comparison. Keep the [partial BeltCrack checkpoints](docs/beltcrack_run_record.md) out of the demo.
 
 ## 01 Dataset audit and setup
 
@@ -163,7 +163,7 @@ A trained vision checkpoint returns localized predictions on images from held-ou
 - [ ] **T22. Deliver a photo-to-prediction command** · [#93](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/93)
   - **Planned owner** Mithun (`mithunkarthik07`)
   - **Dependencies** T20, T21
-  - **Evidence** [Photo prediction command](docs/photo_to_crack.md). Validation against the trained BeltCrack checkpoint depends on [#91](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/91).
+  - **Evidence** [Photo prediction command](docs/photo_to_crack.md). Validation against a qualified BeltCrack checkpoint depends on [#138](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/138).
   - **Work** Accept an image path and emit defect boxes, class, confidence, and an optional annotated image. Use the same preprocessing and class mapping as the trained detector.
   - **Done when** A teammate can test an unseen photo and view the annotated result. The command handles unreadable images and images with no detections.
 
@@ -265,7 +265,7 @@ The bench demo has synchronized recordings, measured results, a replay fallback,
   - **Done when** Saved frames show a readable joint region at each proposed speed. The recorded evidence links each tested pass to the correct joint or reference marker.
 
 - [ ] **T36. Build the sensor logger and synchronize it with video**
-  - **Fixture and logger** [Capture contract, replay command and timing audit](docs/bench_sensor_log.md). Physical timing validation is tracked in [#109](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/109).
+  - **Fixture and logger** [Capture contract, replay command and timing audit](docs/bench_sensor_log.md). Physical timing validation is tracked in [#142](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/142).
   - **Planned owner** Pranav (`pranavprasad25`)
   - **Dependencies** T24, T34, T35
   - **Work** Log device times, sample sequence numbers, and encoder or reference events from the available sensors. Verify a shared timing event and document observed frame offset and dropped samples.
