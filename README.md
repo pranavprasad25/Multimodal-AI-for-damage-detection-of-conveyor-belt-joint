@@ -10,7 +10,7 @@ A Smart India Hackathon (SIH26008) project by Code Syndicate 6. The goal is to d
 
 ## Project status
 
-The first software-only sensor model predicts the current operating state from three new readings. The [project to-do list](TODO.md) tracks the full backlog and current assignments. The [roadmap](ROADMAP.md) summarizes the milestone goals.
+The sensor model classifies the current operating state. The local dashboard can replay saved inspections and show the evidence behind an alert. The [clean-checkout recovery checklist](docs/dashboard_recovery.md) covers the offline demo. The [capture plan and recording sheet](docs/bench_capture_plan.md) are ready for lab review. Physical validation, a reliable crack detector and measured paired performance are still pending. See the [project tasks](TODO.md) and [roadmap](ROADMAP.md).
 
 ## Getting started
 
