@@ -97,3 +97,49 @@ def test_missing_manifest_exits_nonzero(tmp_path: Path, capsys):
     captured = capsys.readouterr()
     assert exit_code == 1
     assert "Bench manifest not found" in captured.err
+
+
+def test_reproduction_rejects_bad_speed_and_incompatible_units(tmp_path: Path):
+    manifest = _copy_fixture(tmp_path)
+    df = pd.read_csv(manifest, dtype=str)
+    mask = df["run_id"] == "bench_600_hold"
+    df.loc[mask, "units"] = "g"
+    df.loc[mask, "speed_rpm"] = "bad-speed"
+    df.to_csv(manifest, index=False)
+
+    with pytest.raises(ValueError, match="invalid speed_rpm 'bad-speed'"):
+        calibrate_bench_baseline(manifest)
+
+    df.loc[mask, "speed_rpm"] = "600"
+    df.to_csv(manifest, index=False)
+    with pytest.raises(ValueError, match="Incompatible units"):
+        calibrate_bench_baseline(manifest)
+
+
+def test_rejects_inconsistent_speed_within_setting_and_blank_rig(tmp_path: Path):
+    manifest = _copy_fixture(tmp_path)
+    df = pd.read_csv(manifest, dtype=str)
+    df.loc[df["run_id"] == "bench_600_hold", "speed_rpm"] = "900"
+    df.to_csv(manifest, index=False)
+
+    with pytest.raises(ValueError, match="Inconsistent speed_rpm values within operating_setting '600_rpm_0_kg'"):
+        calibrate_bench_baseline(manifest)
+
+    df = pd.read_csv(manifest, dtype=str)
+    df.loc[0, "rig_id"] = "   "
+    df.to_csv(manifest, index=False)
+    with pytest.raises(ValueError, match="Blank 'rig_id'"):
+        calibrate_bench_baseline(manifest)
+
+
+def test_rejects_renamed_recording_and_missing_samples(tmp_path):
+    manifest = _copy_fixture(tmp_path)
+    df = pd.read_csv(manifest).drop(columns="sha256")
+    df.to_csv(manifest, index=False)
+    hold = tmp_path / "bench_600_hold.csv"
+    hold.write_bytes((tmp_path / "bench_600_fit.csv").read_bytes())
+    with pytest.raises(ValueError, match="recording content reused"):
+        calibrate_bench_baseline(manifest)
+    hold.write_text("1\n\n2\n")
+    with pytest.raises(ValueError, match="row 2, channel 0"):
+        calibrate_bench_baseline(manifest)

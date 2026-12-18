@@ -9,6 +9,7 @@ from collections import defaultdict
 from pathlib import Path
 
 from scripts.bench_sensor_log import finite_number, text_field
+from scripts.freeze_paired_splits import verify_frozen_split
 from scripts.fuse_inspection import DEFAULT_MAX_AGE, HIGH_SCORE, REVIEW_CONFIDENCE
 from scripts.inspection_replay import replay
 from scripts.paired_scoring import ALERTS, references, score_run, summarize
@@ -99,7 +100,27 @@ def run_arm(run, records, arm, tolerance):
     return scored
 
 
-def evaluate(manifest, records):
+def check_holdout(manifest, split):
+    """Bind scoring to every held-out run in a verified T38 artifact."""
+    if split is None:
+        if manifest["origin"] == "recorded" or "split_sha256" in manifest:
+            raise ValueError("Supply the T38 source manifest and frozen split for this comparison.")
+        return
+    if (manifest["origin"] != split["origin"]
+            or manifest.get("split_sha256") != split["split_sha256"]
+            or sorted(r["run_id"] for r in manifest["runs"]) != split["splits"]["holdout"]):
+        raise ValueError("Scoring projection disagrees with the frozen T38 holdout.")
+    by_id = {row["run_id"]: row for row in split["runs"]}
+    for run in manifest["runs"]:
+        source = by_id[run["run_id"]]
+        if any(run.get(key) != source[key] for key in ("specimen_id", "session_id")):
+            raise ValueError("Scoring specimen or session differs from T38.")
+        if source.get("label_sha256") != run.get("label_sha256"):
+            raise ValueError("Independent label digest differs from T38.")
+
+
+def evaluate(manifest, records, *, verified_split=None):
+    check_holdout(manifest, verified_split)
     indexed = freeze(manifest, records)
     runs = {}
     grouped = defaultdict(list)
@@ -121,6 +142,7 @@ def evaluate(manifest, records):
     return {
         "schema_version": 1, "origin": manifest["origin"], "dataset_id": manifest["dataset_id"],
         "config": {"checkpoints": manifest["checkpoints"], "tolerance_ms": manifest["tolerance_ms"],
+                   "split_sha256": manifest.get("split_sha256"),
                    "max_age_s": DEFAULT_MAX_AGE.total_seconds(), "high_score": HIGH_SCORE,
                    "review_confidence": REVIEW_CONFIDENCE, "alert_statuses": list(ALERTS),
                    "rearm": "next evaluated below threshold", "policy_version": 1},
@@ -134,10 +156,15 @@ def main(argv=None):
     parser.add_argument("manifest", type=Path)
     parser.add_argument("inputs", type=Path, nargs="+", help="Capture replay JSON or branch record arrays")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--split-manifest", type=Path, help="Full T38 manifest including train and dev")
+    parser.add_argument("--frozen-split", type=Path, help="Previously frozen T38 report")
     args = parser.parse_args(argv)
     try:
         inputs = [args.manifest, *args.inputs]
-        if args.output.resolve() in {path.resolve() for path in inputs}:
+        if bool(args.split_manifest) != bool(args.frozen_split):
+            raise ValueError("Provide both --split-manifest and --frozen-split.")
+        split_paths = [args.split_manifest, args.frozen_split] if args.split_manifest else []
+        if args.output.resolve() in {path.resolve() for path in inputs + split_paths}:
             raise ValueError("Output must not overwrite a frozen input.")
         blobs = [path.read_bytes() for path in inputs]
         manifest = json.loads(blobs[0].decode("utf-8-sig"))
@@ -150,14 +177,21 @@ def main(argv=None):
             if not isinstance(data, list):
                 raise ValueError("Expected a saved replay or array of branch records.")
             records.extend(data)
-        report = evaluate(manifest, records)
+        split = None
+        if split_paths:
+            split_blobs = [p.read_bytes() for p in split_paths]
+            full, split = [json.loads(b.decode("utf-8-sig")) for b in split_blobs]
+            verify_frozen_split(full, split, args.split_manifest.parent)
+            inputs.extend(split_paths)
+            blobs.extend(split_blobs)
+        report = evaluate(manifest, records, verified_split=split)
         report["capture_rejections"] = rejected
         report["provenance"] = {
             "command": ["python", "-m", "scripts.evaluate_paired", *(sys.argv[1:] if argv is None else argv)],
             "python": platform.python_version(), "platform": platform.platform(),
             "inputs": [{"path": str(p), "sha256": digest(b)} for p, b in zip(inputs, blobs)],
             "code_sha256": {name: digest(Path(__file__).with_name(name).read_bytes()) for name in (
-                "evaluate_paired.py", "paired_scoring.py", "inspection_replay.py",
+                "evaluate_paired.py", "paired_scoring.py", "inspection_replay.py", "freeze_paired_splits.py",
                 "replay_sync.py", "fuse_inspection.py", "inspection_evidence.py", "bench_sensor_log.py")},
         }
         payload = json.dumps(report, indent=2, allow_nan=False)
