@@ -241,7 +241,7 @@ The local dashboard loads a recorded run and explains the condition output, evid
   - **Done when** A saved scenario appears end-to-end with a clear alert explanation. The interface renders absent or degraded input states clearly.
 
 - [ ] **T33. Verify the local demo and recovery paths**
-  - [Clean-checkout results and repeatable recovery test](docs/dashboard_recovery.md). Independent teammate confirmation remains open.
+  - [Clean-checkout recovery test](docs/dashboard_recovery.md) and [offline handover v1.0](docs/offline_demo_handover.md). See the [evidence log](docs/offline_demo_evidence.md) for independent walkthrough status.
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T28, T32
   - **Work** Check fresh-clone setup, offline replay, missing checkpoints, invalid inputs, and recovery after restarting the local app. Write a short launch checklist and choose a known-good replay recording or fixture.
@@ -292,6 +292,7 @@ The bench demo has synchronized recordings, measured results, a replay fallback,
   - **Done when** Results are tied to a fixed dataset and model version with failures explained. The conclusions describe bench performance and identify the additional evidence needed for mine forecasting.
 
 - [ ] **T40. Prepare the SIH demo, evidence pack, and handover**
+  - [Offline handover v1.0](docs/offline_demo_handover.md) · [Evidence log](docs/offline_demo_evidence.md) · [#136](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/136).
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T33, T39
   - **Work** Package the reproducible launch steps, checkpoints, permitted demo data, model and dataset notes, and final metrics. Prepare a live sequence and a replay backup with the team's limitations presented clearly.
