@@ -5,6 +5,22 @@ recordings are on file.** Use this sheet to record the lab's decisions.
 It does not authorize operation. Keep the original signed procedure and raw
 data in the team's approved storage outside the repository.
 
+## Rig inventory review · 19 December 2026 · draft-1
+
+The repository has no dated physical inventory or signed procedure for the actual rig. The following entries are unknown until the lab and workflow owners confirm them. Use **Unavailable** only when the lab confirms an item is absent. **Unknown** means it has yet to be verified.
+
+| Area | Actual rig status | Review owner |
+| --- | --- | --- |
+| Rig identity, equipment revision, guards, access limits and permitted mounts | Unknown | Pramit with the lab |
+| Camera mount, field of view, frame size and rate, exposure, gain, lighting, crop and marker | Unknown | Mithun (T35) |
+| Logger and sensor mounts, available channels, axes, ranges, units and acquisition rates | Unknown | Pranav (T36) and Rohit (T37) |
+| Shared trigger, clock domain, timestamp units, alignment tolerance and drift | Unknown | Pranav with Mithun |
+| Safe operating envelope, stop criteria, healthy repeats, comparison cases and storage destination | Unknown | Lab approver with Pramit |
+
+The [offline run register](bench_run_register.json) contains zero approved runs. After written lab confirmation, record the dated equipment revision and a permitted approval reference. Add one entry per acquisition with a unique `run_id`, setting/case reference, operator, equipment revision, approved storage destination, and relative `run.json` reference. Check uniqueness across the dataset before handing the same ID to the camera and logger owners. Keep full approval evidence and restricted paths in approved team storage.
+
+The supported cases today are offline synthetic camera, logger and healthy-calibration checks. Physical healthy or comparison runs require the named lab approver, procedure revision, approval timestamp, permitted settings, stop criteria and approved repeat counts. T35–T37 owner review and real recording checks are pending. The [T33 recovery walkthrough](dashboard_recovery.md) has an automated check and a prior rehearsal. The [independent walkthrough and handover](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/136) still await teammate confirmation. Any lab-approved handover should be linked here once available.
+
 ## Approval record
 
 Pramit coordinates the lab review. Replace each unknown with a verified
@@ -67,6 +83,8 @@ Use the [JSON recording sheet](bench_run_template.json) for the handoff.
 Null entries are unverified. Keep one copy per run under
 `<approved-root>/<dataset_id>/<run_id>/`. Store the full T38 manifest at
 the dataset root and record references relative to that root.
+
+The [synthetic handoff test](../tests/test_bench_run_handoff.py) projects a single draft run from the JSON sheet into the T35 camera command, T36 capture log and T37 calibration manifest. Run `python -m pytest -q tests/test_bench_run_handoff.py` to check that the camera and logger retain the shared run and pass identity and that calibration accepts the synthetic run. Each workflow consumes its own input format.
 
 | Evidence | Relative location | Verification |
 | --- | --- | --- |

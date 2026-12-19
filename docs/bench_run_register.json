@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "revision": "draft-1",
+  "status": "pending_lab_approval",
+  "equipment_revision": null,
+  "approval_ref": null,
+  "approved_storage_root": null,
+  "approved_runs": []
+}
