@@ -251,8 +251,8 @@ The local dashboard loads a recorded run and explains the condition output, evid
 
 The bench demo has synchronized recordings, measured results, a replay fallback, and a handover another teammate can follow.
 
-- [ ] **T34. Prepare the guarded bench integration and sensor plan**
-  - [Draft inventory, lab approval fields and recording sheet](docs/bench_capture_plan.md). Real rig details and approval remain open.
+- [ ] **T34. Prepare the guarded bench integration and sensor plan** · [#137](https://github.com/pranavprasad25/Multimodal-AI-for-damage-detection-of-conveyor-belt-joint/issues/137)
+  - [Inventory review and recording sheet](docs/bench_capture_plan.md) · [Offline run register](docs/bench_run_register.json). Actual rig details, owner review and lab approval remain open.
   - **Planned owner** Pramit (`pramitm1910-droid`)
   - **Dependencies** T27, T33
   - **Work** Once the team has access to a bench rig, document its available sensors, mounts, operating conditions, and lab-approved test procedure. Choose the observable bench cases and agree on the recorded units and channels.

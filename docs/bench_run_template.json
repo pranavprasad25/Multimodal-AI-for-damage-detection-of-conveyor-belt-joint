@@ -1,6 +1,7 @@
 {
   "schema_version": 1,
   "status": "draft",
+  "origin": null,
   "approval": {
     "lab": null,
     "procedure_id": null,
@@ -15,6 +16,8 @@
   },
   "dataset_id": null,
   "rig_id": null,
+  "equipment_revision": null,
+  "storage_ref": null,
   "run_id": null,
   "session_id": null,
   "specimen_id": null,
